@@ -104,11 +104,14 @@ const customizeProxies = [];
 //           server 或 sni 命中下面 selfNodeServers 列表（默认空，可加自己的服务器地址或域名）
 const selfNodeNameRegex = /自建/;
 const selfNodeServers = [];
+// 手动点名：把订阅里的节点名（标准化后）写进这个数组，也当成自建节点
+const selfNodeNames = [];
 const chainFrontGroupName = '前置节点';
 
 function isSelfHostedProxy(proxy) {
   const name = String(proxy.name || '');
   if (selfNodeNameRegex.test(name)) return true;
+  if (selfNodeNames.indexOf(name) !== -1) return true;
   const type = String(proxy.type || '').toLowerCase();
   if (type === 'hysteria' || type === 'hysteria2' || type === 'tuic' || type === 'wireguard') return true;
   if (proxy['reality-opts']) return true;
@@ -1774,7 +1777,9 @@ function main(config) {
     const otherNames = [];
     for (const p of newConfig.proxies) {
       if (!isChainable(p)) continue;
-      (isSelfHostedProxy(p) ? selfNames : otherNames).push(p.name);
+      // customizeProxies 里手动添加的节点一律算自建节点
+      const isSelf = isSelfHostedProxy(p) || customProxyNames.indexOf(p.name) !== -1;
+      (isSelf ? selfNames : otherNames).push(p.name);
     }
     if (selfNames.length > 0 && otherNames.length > 0) {
       // 自建节点各生成一份「· 前置」副本（不带 dialer-proxy）放进「前置节点」组：
