@@ -1941,6 +1941,7 @@ function main(config) {
         newConfig['proxy-providers'][pname] = {
           type: 'http',
           url: itemUrl,
+          proxy: 'DIRECT',
           interval: 86400,
           path: `./providers/extra-sub-${extraProviderNames.length + 1}.yaml`,
           header: { 'User-Agent': ['clash-verge/v1.0.0'] },
