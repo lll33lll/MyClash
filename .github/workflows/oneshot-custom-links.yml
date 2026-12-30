@@ -1,0 +1,44 @@
+name: oneshot custom links
+on:
+  push:
+    branches: [custom-links]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: custom-links
+          fetch-depth: 0
+      - name: Apply patch
+        run: python3 links_tmp.py
+      - name: Smoke test
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          let src = fs.readFileSync('Script/chainScript.js', 'utf8');
+          const link = 'vless://11111111-2222-3333-4444-555555555555@1.2.3.4:8443/?type=ws&security=tls&sni=a.com&path=%2Fx&host=a.com&encryption=mlkem768x25519plus.native.0rtt.KEYKEYKEY#我的链接';
+          const hy2 = 'hysteria2://pw@5.6.7.8:443?security=tls&sni=b.com&obfs=salamander&obfs-password=op&mport=20000-21000#我的HY2';
+          src = src.replace('const customizeLinks = [];', 'const customizeLinks = [' + JSON.stringify(link) + ', ' + JSON.stringify(hy2) + '];');
+          const cfg = { proxies: [{ name: '香港 01', type: 'ss', server: '9.9.9.9', port: 443, cipher: 'aes-128-gcm', password: 'x' }] };
+          const out = new Function('config', src + '\nreturn main(config);')(cfg);
+          const v = out.proxies.find((x) => x.name.includes('我的链接'));
+          if (!v || v.port !== 8443 || v.network !== 'ws' || v.encryption !== 'mlkem768x25519plus.native.0rtt.KEYKEYKEY') throw new Error('vless 解析不对: ' + JSON.stringify(v));
+          if (v['dialer-proxy'] !== '前置节点') throw new Error('vless 没挂 dialer-proxy');
+          const h = out.proxies.find((x) => x.name.includes('我的HY2'));
+          if (!h || h.type !== 'hysteria2' || h.obfs !== 'salamander' || h.ports) throw new Error('hy2 解析不对: ' + JSON.stringify(h));
+          const g = (n) => out['proxy-groups'].find((x) => x.name === n);
+          if (!g('自建节点').proxies.some((n) => n.includes('我的链接'))) throw new Error('没进自建节点组');
+          if (!g('前置节点').proxies.some((n) => n.includes('我的链接 · 前置'))) throw new Error('缺前置副本');
+          console.log('smoke ok:', g('自建节点').proxies.join(', '));
+          EOF
+      - name: Commit and push
+        run: |
+          rm -f links_tmp.py .github/workflows/oneshot-custom-links.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: chainScript 支持 customizeLinks 粘贴分享链接（vless/hysteria2/trojan）"
+          git push origin HEAD:custom-links
