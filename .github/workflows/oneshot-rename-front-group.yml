@@ -1,0 +1,43 @@
+name: oneshot rename front group
+on:
+  push:
+    branches: [rename-front-group]
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rename-front-group
+          fetch-depth: 0
+      - name: Rename group
+        run: python3 rename_tmp.py
+      - name: Smoke test chainScript
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const src = fs.readFileSync('Script/chainScript.js', 'utf8');
+          const cfg = {
+            proxies: [
+              { name: '香港 01', type: 'ss', server: '1.2.3.4', port: 443, cipher: 'aes-128-gcm', password: 'x' },
+              { name: '自建-HY2', type: 'hysteria2', server: '8.8.8.8', port: 443, password: 'p', sni: 'a.com' },
+            ],
+          };
+          const out = new Function('config', src + '\nreturn main(config);')(cfg);
+          const g = (n) => out['proxy-groups'].find((x) => x.name === n);
+          if (!g('前置节点')) throw new Error('缺 前置节点 组');
+          if (g('机场前置')) throw new Error('旧组名还在');
+          const p = out.proxies.find((x) => x.name.includes('自建'));
+          if (p['dialer-proxy'] !== '前置节点') throw new Error('dialer-proxy 没跟着改');
+          console.log('smoke ok');
+          EOF
+      - name: Commit and push
+        run: |
+          rm -f rename_tmp.py .github/workflows/oneshot-rename-front-group.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "refactor: 链式前置组改名 机场前置 → 前置节点"
+          git push origin HEAD:rename-front-group
