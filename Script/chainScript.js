@@ -1902,24 +1902,21 @@ function main(config) {
       (isSelf ? selfNames : otherNames).push(p.name);
     }
     if (selfNames.length > 0 && otherNames.length > 0) {
-      // 自建节点各生成一份「· 前置」副本（不带 dialer-proxy）放进「前置节点」组：
-      // 前置节点里也能选自建节点（拿自建链自建），且不会自己链自己
-      const frontNames = [...otherNames];
+      // 自建节点各生成一份「· 链式」副本（带 dialer-proxy: 前置节点）放进「自建节点」组；
+      // 原版自建节点（在手动选择/地区组里）不带 dialer-proxy，选中就是直连，不链式
+      const chainedNames = [];
       for (const p of newConfig.proxies.slice()) {
         if (selfNames.indexOf(p.name) === -1) continue;
-        let frontName = `${p.name} · 前置`;
-        if (newConfig.proxies.some((x) => x.name === frontName)) frontName = `${frontName} 2`;
-        newConfig.proxies.push({ ...p, name: frontName });
-        frontNames.push(frontName);
-      }
-      for (const p of newConfig.proxies) {
-        if (selfNames.indexOf(p.name) !== -1) p['dialer-proxy'] = chainFrontGroupName;
+        let chainedName = `${p.name} · 链式`;
+        if (newConfig.proxies.some((x) => x.name === chainedName)) chainedName = `${chainedName} 2`;
+        newConfig.proxies.push({ ...p, name: chainedName, 'dialer-proxy': chainFrontGroupName });
+        chainedNames.push(chainedName);
       }
       if (!newConfig['proxy-groups'].some((g) => g.name === chainFrontGroupName)) {
         newConfig['proxy-groups'].push({
           ...selectBaseOption,
           name: chainFrontGroupName,
-          proxies: frontNames,
+          proxies: [...otherNames, ...selfNames],
           icon: `${iconBaseUrl}Proxy.svg`,
         });
       }
@@ -1928,9 +1925,7 @@ function main(config) {
         selfGroup = { ...selectBaseOption, name: '自建节点', proxies: [], icon: `${iconBaseUrl}Server.svg` };
         newConfig['proxy-groups'].push(selfGroup);
       }
-      for (const n of selfNames) {
-        if (selfGroup.proxies.indexOf(n) === -1) selfGroup.proxies.push(n);
-      }
+      selfGroup.proxies = [...chainedNames];
       for (const g of newConfig['proxy-groups']) {
         if (g.name === 'GLOBAL' || g.name === '默认代理') {
           for (const n of ['自建节点', chainFrontGroupName]) {
