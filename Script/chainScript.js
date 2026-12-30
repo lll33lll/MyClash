@@ -1806,5 +1806,20 @@ function main(config) {
     }
   }
 
+  // 把「自建节点」「前置节点」挪到「手动选择」组下面
+  {
+    const groups = newConfig['proxy-groups'];
+    const moved = [
+      ...groups.filter((g) => g.name === '自建节点'),
+      ...groups.filter((g) => g.name === chainFrontGroupName),
+    ];
+    if (moved.length > 0 && groups.some((g) => g.name === '手动选择')) {
+      const rest = groups.filter((g) => g.name !== '自建节点' && g.name !== chainFrontGroupName);
+      const at = rest.findIndex((g) => g.name === '手动选择');
+      rest.splice(at + 1, 0, ...moved);
+      newConfig['proxy-groups'] = rest;
+    }
+  }
+
   return newConfig;
 }
