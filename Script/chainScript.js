@@ -127,14 +127,17 @@ function isSelfHostedProxy(proxy) {
   return false;
 }
 
-// 手动粘贴节点链接（3x-ui 等客户端里直接复制出来的分享链接），一行一条
-// 例：const customizeLinks = ['vless://uuid@host:443?type=ws&security=tls&...#备注'];
-const customizeLinks = [];
+// 手动粘贴节点链接（3x-ui 等客户端里直接复制出来的分享链接）
+// 直接把链接粘到下面引号里面就行（引号已经加好），一条一行、用逗号隔开
+const customizeLinks = [
+  '', // ← 把节点链接粘在这对引号里（例如 vless://uuid@host:443?...）
+];
 
 // 额外订阅（比如机场订阅）：通过 proxy-providers 拉取，节点自动加入「前置节点」组当链式前置
-// 例：const extraSubscriptions = ['https://example.com/sub?token=xxx'];
-// 或带名字：const extraSubscriptions = [{ name: '机场', url: 'https://...' }];
-const extraSubscriptions = [];
+// 直接把订阅链接粘到下面引号里面就行（引号已经加好）；想带名字可以用 { name: '机场', url: '...' }
+const extraSubscriptions = [
+  '', // ← 把机场订阅链接粘在这对引号里
+];
 
 function parseShareLinks(links) {
   const result = [];
@@ -1930,12 +1933,14 @@ function main(config) {
       for (const raw of extraSubscriptions || []) {
         const item = typeof raw === 'string' ? { name: `额外订阅${extraProviderNames.length + 1}`, url: raw } : raw;
         if (!item || !item.url) continue;
+        const itemUrl = String(item.url).trim();
+        if (!/^https?:\/\//i.test(itemUrl)) continue;
         const pname = String(item.name || `额外订阅${extraProviderNames.length + 1}`);
         newConfig['proxy-providers'] = newConfig['proxy-providers'] || {};
         if (newConfig['proxy-providers'][pname]) continue;
         newConfig['proxy-providers'][pname] = {
           type: 'http',
-          url: String(item.url),
+          url: itemUrl,
           interval: 86400,
           path: `./providers/${pname}.yaml`,
         };
