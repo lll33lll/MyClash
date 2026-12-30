@@ -108,16 +108,22 @@ const selfNodeServers = [];
 const selfNodeNames = [];
 const chainFrontGroupName = '前置节点';
 
+// 自动识别（按协议特征）：用在 edt-multi 这类订阅上没问题；用在普通机场订阅时，
+// 机场自己的 reality / VLESS encryption / hysteria2 节点也会被认成自建节点，
+// 这时把 autoDetectSelfNodes 改成 false，只用 selfNodeNames / selfNodeServers / customizeLinks 手动点名
+const autoDetectSelfNodes = true;
+
 function isSelfHostedProxy(proxy) {
   const name = String(proxy.name || '');
   if (selfNodeNameRegex.test(name)) return true;
   if (selfNodeNames.indexOf(name) !== -1) return true;
+  const host = String(proxy.server || '') + ' ' + String(proxy.sni || proxy.servername || '');
+  if (selfNodeServers.length > 0 && selfNodeServers.some((s) => s && host.includes(s))) return true;
+  if (!autoDetectSelfNodes) return false;
   const type = String(proxy.type || '').toLowerCase();
   if (type === 'hysteria' || type === 'hysteria2' || type === 'tuic' || type === 'wireguard') return true;
   if (proxy['reality-opts']) return true;
   if (typeof proxy.encryption === 'string' && proxy.encryption && proxy.encryption !== 'none') return true;
-  const host = String(proxy.server || '') + ' ' + String(proxy.sni || proxy.servername || '');
-  if (selfNodeServers.length > 0 && selfNodeServers.some((s) => s && host.includes(s))) return true;
   return false;
 }
 
