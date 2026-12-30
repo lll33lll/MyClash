@@ -131,6 +131,11 @@ function isSelfHostedProxy(proxy) {
 // 例：const customizeLinks = ['vless://uuid@host:443?type=ws&security=tls&...#备注'];
 const customizeLinks = [];
 
+// 额外订阅（比如机场订阅）：通过 proxy-providers 拉取，节点自动加入「前置节点」组当链式前置
+// 例：const extraSubscriptions = ['https://example.com/sub?token=xxx'];
+// 或带名字：const extraSubscriptions = [{ name: '机场', url: 'https://...' }];
+const extraSubscriptions = [];
+
 function parseShareLinks(links) {
   const result = [];
   for (const raw of links || []) {
@@ -1920,11 +1925,28 @@ function main(config) {
         chainedNames.push(chainedName);
         chainedPairs.push({ orig: p.name, chained: chainedName });
       }
+      // 额外订阅 → proxy-providers，节点作为「前置节点」组的候选
+      const extraProviderNames = [];
+      for (const raw of extraSubscriptions || []) {
+        const item = typeof raw === 'string' ? { name: `额外订阅${extraProviderNames.length + 1}`, url: raw } : raw;
+        if (!item || !item.url) continue;
+        const pname = String(item.name || `额外订阅${extraProviderNames.length + 1}`);
+        newConfig['proxy-providers'] = newConfig['proxy-providers'] || {};
+        if (newConfig['proxy-providers'][pname]) continue;
+        newConfig['proxy-providers'][pname] = {
+          type: 'http',
+          url: String(item.url),
+          interval: 86400,
+          path: `./providers/${pname}.yaml`,
+        };
+        extraProviderNames.push(pname);
+      }
       if (!newConfig['proxy-groups'].some((g) => g.name === chainFrontGroupName)) {
         newConfig['proxy-groups'].push({
           ...selectBaseOption,
           name: chainFrontGroupName,
           proxies: [...otherNames, ...selfNames],
+          ...(extraProviderNames.length > 0 ? { use: extraProviderNames } : {}),
           icon: `${iconBaseUrl}Proxy.svg`,
         });
       }
