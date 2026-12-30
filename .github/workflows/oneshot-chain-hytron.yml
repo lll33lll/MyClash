@@ -1,0 +1,195 @@
+name: oneshot chain-hytron
+on:
+  push:
+    branches: [chain-hytron]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chain-hytron
+          fetch-depth: 0
+      - name: Apply patch
+        run: |
+          git apply <<'PATCH_EOF'
+diff --git a/Script/Script.js b/Script/Script.js
+index bd04461..933f752 100644
+--- a/Script/Script.js
++++ b/Script/Script.js
+@@ -80,6 +80,28 @@ const prefixRules = [
+ // ];
+ const customizeProxies = [];
+ 
++// 链式自建节点（hytron）：dialer-proxy 指向自动生成的「机场前置」策略组
++const chainCustomizeProxies = [
++  {
++    name: 'hytron-hk',
++    type: 'vless',
++    server: '45.196.237.224',
++    port: 443,
++    uuid: '3c23d454-da38-4871-a1eb-33a6cb167869',
++    udp: true,
++    tls: true,
++    servername: 'xui2.223226.xyz',
++    network: 'ws',
++    'ws-opts': {
++      path: '/ghbb/',
++      headers: { Host: 'xui2.223226.xyz' },
++    },
++    'client-fingerprint': 'chrome',
++    'dialer-proxy': '机场前置',
++  },
++];
++
++
+ // 定义全局排除节点的正则表达式，用于排除非地区节点
+ const excludeFilter =
+   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
+@@ -1311,7 +1333,7 @@ function main(config) {
+ 
+   const filteredProxies = filterAndNormalizeProxies(config);
+ 
+-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies);
++  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [...customizeProxies, ...chainCustomizeProxies]);
+ 
+   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
+ 
+@@ -1371,6 +1393,17 @@ function main(config) {
+     directGroup,
+     ...generatedRegionGroups,
+   ];
++  {
++    const airportFrontGroup = {
++      name: '机场前置',
++      type: 'select',
++      proxies: filteredProxies.map((p) => p.name),
++      icon: `${iconBaseUrl}Proxy.svg`,
++    };
++    newConfig['proxy-groups'].push(airportFrontGroup);
++    const global = newConfig['proxy-groups'].find((g) => g.name === 'GLOBAL');
++    if (global) global.proxies.push(airportFrontGroup.name);
++  }
+   newConfig['rule-providers'] = finalRuleProviders;
+ 
+   newConfig['rules'] = [
+diff --git a/Script/mihomoScript.js b/Script/mihomoScript.js
+index ad49999..3cdf92c 100644
+--- a/Script/mihomoScript.js
++++ b/Script/mihomoScript.js
+@@ -99,6 +99,28 @@ const prefixRules = [
+ // ];
+ const customizeProxies = [];
+ 
++// 链式自建节点（hytron）：dialer-proxy 指向自动生成的「机场前置」策略组
++const chainCustomizeProxies = [
++  {
++    name: 'hytron-hk',
++    type: 'vless',
++    server: '45.196.237.224',
++    port: 443,
++    uuid: '3c23d454-da38-4871-a1eb-33a6cb167869',
++    udp: true,
++    tls: true,
++    servername: 'xui2.223226.xyz',
++    network: 'ws',
++    'ws-opts': {
++      path: '/ghbb/',
++      headers: { Host: 'xui2.223226.xyz' },
++    },
++    'client-fingerprint': 'chrome',
++    'dialer-proxy': '机场前置',
++  },
++];
++
++
+ // 定义全局排除节点的正则表达式，用于排除非地区节点
+ const excludeFilter =
+   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
+@@ -1673,7 +1695,7 @@ function main(config) {
+ 
+   const filteredProxies = filterAndNormalizeProxies(config);
+ 
+-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies);
++  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [...customizeProxies, ...chainCustomizeProxies]);
+ 
+   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
+ 
+@@ -1733,6 +1755,17 @@ function main(config) {
+     directGroup,
+     ...generatedRegionGroups,
+   ];
++  {
++    const airportFrontGroup = {
++      name: '机场前置',
++      type: 'select',
++      proxies: filteredProxies.map((p) => p.name),
++      icon: `${iconBaseUrl}Proxy.svg`,
++    };
++    newConfig['proxy-groups'].push(airportFrontGroup);
++    const global = newConfig['proxy-groups'].find((g) => g.name === 'GLOBAL');
++    if (global) global.proxies.push(airportFrontGroup.name);
++  }
+   newConfig['rule-providers'] = finalRuleProviders;
+ 
+   newConfig['rules'] = [
+diff --git a/Test/suites/integration.js b/Test/suites/integration.js
+index cb89033..0b9256e 100644
+--- a/Test/suites/integration.js
++++ b/Test/suites/integration.js
+@@ -305,8 +305,8 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
+       const groups = out['proxy-groups'];
+       h.assertDeep(
+         groups.map((g) => g.name),
+-        ['GLOBAL', '默认代理', '直连'],
+-        '极简模式策略组应仅保留 GLOBAL、默认代理和直连',
++        ['GLOBAL', '默认代理', '自建节点', '直连', '机场前置'],
++        '极简模式策略组应仅保留 GLOBAL、默认代理、自建节点（链式）+ 直连 + 机场前置',
+       );
+       h.assert(!out.dns['fake-ip-filter'].includes('rule-set:googlefcm'), '不应注入 FCM fake-IP 规则');
+       h.assert(!out.rules.some((rule) => /,(Google|AI|Telegram|Steam|AdBlock)$/.test(rule)), '不应生成分流规则');
+@@ -435,6 +435,7 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
+   // ---------------- 代理 IP 版本优先 ----------------
+   h.section('集成测试 · 代理IP版本优先');
+   const nonDirectProxies = (out) => out.proxies.filter((p) => p.type !== 'direct');
++  const customProxyNameSet = (out) => new Set(groupByName(out['proxy-groups'], '自建节点')?.proxies ?? []);
+   h.test('代理IPV4优先=true → 订阅节点统一为 ipv4-prefer，自定义/直连节点不受影响', () => {
+     // 注入带 ip-version 的自定义节点，验证其不参与改写
+     const customApi = loadScript(scriptFile, (code) =>
+@@ -449,11 +450,12 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
+     withOptions(customApi, { 代理IPV4优先: true, 代理IPV6优先: false }, () => {
+       const out = customApi.main(fx.typicalSubscription());
+       const subs = nonDirectProxies(out);
++      const customNames = customProxyNameSet(out);
+       h.assert(subs.length > 1, '前置：应存在订阅节点');
+       for (const p of subs) {
+         if (p.name === '自建独享') {
+           h.assertEqual(p['ip-version'], 'ipv6-prefer', '自定义节点不应被改写');
+-        } else {
++        } else if (!customNames.has(p.name)) {
+           h.assertEqual(p['ip-version'], 'ipv4-prefer', `订阅节点 ${p.name} 应为 ipv4-prefer`);
+         }
+       }
+@@ -467,7 +469,9 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
+   h.test('代理IPV6优先=true → 订阅节点统一为 ipv6-prefer', () =>
+     withOptions(api, { 代理IPV4优先: false, 代理IPV6优先: true }, () => {
+       const out = api.main(fx.typicalSubscription());
++      const customNames = customProxyNameSet(out);
+       for (const p of nonDirectProxies(out)) {
++        if (customNames.has(p.name)) continue;
+         h.assertEqual(p['ip-version'], 'ipv6-prefer', `订阅节点 ${p.name} 应为 ipv6-prefer`);
+       }
+     }),
+PATCH_EOF
+      - name: Run tests
+        run: node Test/run-tests.js
+      - name: Commit and push
+        run: |
+          rm -f .github/workflows/oneshot-chain-hytron.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: 链式 hytron 节点（经机场前置组）"
+          git push origin HEAD:chain-hytron
