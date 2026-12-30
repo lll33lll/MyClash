@@ -94,6 +94,16 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScript.js
 - 想再加一个机场订阅当前置：在脚本顶部 `extraSubscriptions` 里填订阅链接（字符串或 `{ name, url }`），生成的配置用 `proxy-providers` 拉取，节点会出现在「前置节点」组里
 - 没识别到自建节点时，行为与全量版一致
 
+- **链式精简版（独立，基于精简版）**
+
+[chainScriptLite.js](/Script/chainScriptLite.js) —— 精简版 + 链式代理改造（功能、配置项和「链式版」完全一致，只是分流策略组更少），复制下面这个链接使用👇👇👇
+
+```text
+https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScriptLite.js
+```
+
+用法跟「链式版」一样：脚本顶部有 `selfNodeNameRegex` / `selfNodeServers` / `selfNodeNames` / `autoDetectSelfNodes` / `customizeLinks` / `extraSubscriptions` 这些配置项，「自建节点」「前置节点」两个组的用法也一样（见上面链式版说明）。
+
 |                                                                                   |
 | --------------------------------------------------------------------------------- |
 | ![img](https://raw.githubusercontent.com/AIsouler/MyClash/main/Image/import.webp) |
