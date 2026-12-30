@@ -1,0 +1,43 @@
+name: oneshot extra sub
+on:
+  push:
+    branches: [extra-sub]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: extra-sub
+          fetch-depth: 0
+      - name: Apply patch
+        run: python3 extra_sub_tmp.py
+      - name: Smoke test
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          let src = fs.readFileSync('Script/chainScript.js', 'utf8');
+          src = src.replace('const extraSubscriptions = [];', "const extraSubscriptions = ['https://example.com/sub.yaml'];");
+          const cfg = {
+            proxies: [
+              { name: '香港 01', type: 'ss', server: '9.9.9.9', port: 443, cipher: 'aes-128-gcm', password: 'x' },
+              { name: '自建-HY2', type: 'hysteria2', server: '8.8.8.8', port: 443, password: 'p', sni: 'a.com' },
+            ],
+          };
+          const out = new Function('config', src + '\nreturn main(config);')(cfg);
+          const pv = out['proxy-providers'];
+          if (!pv || !pv['额外订阅1'] || pv['额外订阅1'].url !== 'https://example.com/sub.yaml') throw new Error('proxy-providers 不对: ' + JSON.stringify(pv));
+          const g = out['proxy-groups'].find((x) => x.name === '前置节点');
+          if (!g.use || g.use.join() !== '额外订阅1') throw new Error('前置节点 use 不对: ' + JSON.stringify(g.use));
+          console.log('smoke ok:', JSON.stringify(pv));
+          EOF
+      - name: Commit and push
+        run: |
+          rm -f extra_sub_tmp.py .github/workflows/oneshot-extra-sub.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: chainScript 支持 extraSubscriptions 额外订阅（proxy-providers 加进前置节点）"
+          git push origin HEAD:extra-sub
