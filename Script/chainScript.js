@@ -1777,6 +1777,16 @@ function main(config) {
       (isSelfHostedProxy(p) ? selfNames : otherNames).push(p.name);
     }
     if (selfNames.length > 0 && otherNames.length > 0) {
+      // 自建节点各生成一份「· 前置」副本（不带 dialer-proxy）放进「前置节点」组：
+      // 前置节点里也能选自建节点（拿自建链自建），且不会自己链自己
+      const frontNames = [...otherNames];
+      for (const p of newConfig.proxies.slice()) {
+        if (selfNames.indexOf(p.name) === -1) continue;
+        let frontName = `${p.name} · 前置`;
+        if (newConfig.proxies.some((x) => x.name === frontName)) frontName = `${frontName} 2`;
+        newConfig.proxies.push({ ...p, name: frontName });
+        frontNames.push(frontName);
+      }
       for (const p of newConfig.proxies) {
         if (selfNames.indexOf(p.name) !== -1) p['dialer-proxy'] = chainFrontGroupName;
       }
@@ -1784,7 +1794,7 @@ function main(config) {
         newConfig['proxy-groups'].push({
           ...selectBaseOption,
           name: chainFrontGroupName,
-          proxies: otherNames,
+          proxies: frontNames,
           icon: `${iconBaseUrl}Proxy.svg`,
         });
       }
