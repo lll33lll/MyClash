@@ -1768,7 +1768,8 @@ function main(config) {
 
   // ===== 链式代理（独立版）：识别自建节点 → 「机场前置」组 → dialer-proxy =====
   {
-    const isChainable = (p) => ['direct', 'reject', 'reject-drop', 'pass'].indexOf(String(p.type || '').toLowerCase()) === -1;
+    const isChainable = (p) =>
+      ['direct', 'reject', 'reject-drop', 'pass'].indexOf(String(p.type || '').toLowerCase()) === -1;
     const selfNames = [];
     const otherNames = [];
     for (const p of newConfig.proxies) {
