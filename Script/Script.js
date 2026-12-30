@@ -80,40 +80,6 @@ const prefixRules = [
 // ];
 const customizeProxies = [];
 
-// 链式自建节点（hytron）：dialer-proxy 指向自动生成的「机场前置」策略组
-const chainCustomizeProxies = [
-  {
-    name: 'hytron-hk-cf',
-    type: 'vless',
-    server: 'xui2.223226.xyz',
-    port: 443,
-    uuid: '3c23d454-da38-4871-a1eb-33a6cb167869',
-    udp: true,
-    tls: true,
-    servername: 'xui2.223226.xyz',
-    alpn: ['h2', 'http/1.1'],
-    network: 'ws',
-    'ws-opts': {
-      path: '/ghbb/',
-      headers: { Host: 'xui2.223226.xyz' },
-    },
-    'client-fingerprint': 'chrome',
-    encryption: 'mlkem768x25519plus.native.0rtt.QSG22BnKpcH3lr51QiVqiS0mQl8NCRbOyIfAAIXILkA',
-    'dialer-proxy': '机场前置',
-  },
-  {
-    name: 'hytron-hk-hy2',
-    type: 'hysteria2',
-    server: 'xui2.223226.xyz',
-    port: 443,
-    password: 'iiwgi47vkjr4hype',
-    sni: 'xui2.223226.xyz',
-    obfs: 'salamander',
-    'obfs-password': 'rd9i8w6uerkuwhdl',
-    'dialer-proxy': '机场前置',
-  },
-];
-
 // 定义全局排除节点的正则表达式，用于排除非地区节点
 const excludeFilter =
   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
@@ -1345,10 +1311,7 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [
-    ...customizeProxies,
-    ...chainCustomizeProxies,
-  ]);
+  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies);
 
   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
 
@@ -1408,17 +1371,6 @@ function main(config) {
     directGroup,
     ...generatedRegionGroups,
   ];
-  {
-    const airportFrontGroup = {
-      name: '机场前置',
-      type: 'select',
-      proxies: filteredProxies.map((p) => p.name),
-      icon: `${iconBaseUrl}Proxy.svg`,
-    };
-    newConfig['proxy-groups'].push(airportFrontGroup);
-    const global = newConfig['proxy-groups'].find((g) => g.name === 'GLOBAL');
-    if (global) global.proxies.push(airportFrontGroup.name);
-  }
   newConfig['rule-providers'] = finalRuleProviders;
 
   newConfig['rules'] = [
