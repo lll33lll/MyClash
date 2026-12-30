@@ -1,0 +1,48 @@
+name: oneshot chain lite
+on:
+  push:
+    branches: [chain-lite]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chain-lite
+          fetch-depth: 0
+      - name: Build chainScriptLite.js
+        run: python3 lite_tmp.py
+      - name: Smoke test
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          const src = fs.readFileSync('Script/chainScriptLite.js', 'utf8');
+          const cfg = {
+            proxies: [
+              { name: '香港 01', type: 'ss', server: '1.2.3.4', port: 443, cipher: 'aes-128-gcm', password: 'x' },
+              { name: '日本 02', type: 'ss', server: '1.2.3.5', port: 443, cipher: 'aes-128-gcm', password: 'x' },
+              { name: '自建-HY2', type: 'hysteria2', server: '8.8.8.8', port: 443, password: 'p', sni: 'a.com' },
+            ],
+          };
+          const out = new Function('config', src + '\nreturn main(config);')(cfg);
+          const g = (n) => out['proxy-groups'].find((x) => x.name === n);
+          if (g('自建节点').proxies.join() !== '自建-HY2 · 链式') throw new Error('自建节点组不对: ' + g('自建节点').proxies.join());
+          const front = g('前置节点').proxies;
+          if (!front.includes('自建-HY2')) throw new Error('前置节点缺自建原版: ' + front.join());
+          const names = out['proxy-groups'].map((x) => x.name);
+          const i = names.indexOf('手动选择');
+          if (i === -1 || names[i + 1] !== '前置节点' || names[i + 2] !== '自建节点') throw new Error('组顺序不对: ' + names.join(' | '));
+          const p = out.proxies.find((x) => x.name === '自建-HY2 · 链式');
+          if (p['dialer-proxy'] !== '前置节点') throw new Error('链式副本缺 dialer-proxy');
+          console.log('smoke ok');
+          EOF
+      - name: Commit and push
+        run: |
+          rm -f lite_tmp.py .github/workflows/oneshot-chain-lite.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: 新增链式精简版脚本 Script/chainScriptLite.js 并写入 README"
+          git push origin HEAD:chain-lite
