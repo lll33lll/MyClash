@@ -121,6 +121,118 @@ function isSelfHostedProxy(proxy) {
   return false;
 }
 
+// 手动粘贴节点链接（3x-ui 等客户端里直接复制出来的分享链接），一行一条
+// 例：const customizeLinks = ['vless://uuid@host:443?type=ws&security=tls&...#备注'];
+const customizeLinks = [];
+
+function parseShareLinks(links) {
+  const result = [];
+  for (const raw of links || []) {
+    const link = String(raw || '').trim();
+    if (!link) continue;
+    const schemeEnd = link.indexOf('://');
+    if (schemeEnd === -1) continue;
+    const scheme = link.slice(0, schemeEnd).toLowerCase();
+    let rest = link.slice(schemeEnd + 3);
+    let remark = '';
+    const hashIdx = rest.indexOf('#');
+    if (hashIdx !== -1) {
+      remark = decodeURIComponent(rest.slice(hashIdx + 1));
+      rest = rest.slice(0, hashIdx);
+    }
+    let query = '';
+    const qIdx = rest.indexOf('?');
+    if (qIdx !== -1) {
+      query = rest.slice(qIdx + 1);
+      rest = rest.slice(0, qIdx);
+    }
+    const params = {};
+    for (const kv of query.split('&')) {
+      if (!kv) continue;
+      const eq = kv.indexOf('=');
+      const k = eq === -1 ? kv : kv.slice(0, eq);
+      const v = eq === -1 ? '' : kv.slice(eq + 1);
+      params[decodeURIComponent(k)] = decodeURIComponent(v);
+    }
+    const atIdx = rest.lastIndexOf('@');
+    const cred = atIdx === -1 ? '' : decodeURIComponent(rest.slice(0, atIdx));
+    const hostPort = (atIdx === -1 ? rest : rest.slice(atIdx + 1)).replace(/\/+$/, '');
+    let host = hostPort;
+    let port = 443;
+    if (hostPort.startsWith('[')) {
+      const end = hostPort.indexOf(']');
+      host = hostPort.slice(1, end);
+      const tail = hostPort.slice(end + 1).replace(/^:/, '');
+      if (tail) port = Number(tail) || 443;
+    } else {
+      const colon = hostPort.lastIndexOf(':');
+      if (colon !== -1) {
+        host = hostPort.slice(0, colon);
+        port = Number(hostPort.slice(colon + 1)) || 443;
+      }
+    }
+    if (!host) continue;
+    const name = remark || host + ':' + port;
+    const alpn = params.alpn ? params.alpn.split(',').map((x) => x.trim()).filter(Boolean) : null;
+    const security = String(params.security || '').toLowerCase();
+
+    if (scheme === 'vless') {
+      const p = { name, type: 'vless', server: host, port, uuid: cred, udp: true };
+      if (security === 'tls' || security === 'reality') {
+        p.tls = true;
+        p.servername = params.sni || params.host || host;
+        if (params.fp) p['client-fingerprint'] = params.fp;
+        if (alpn && alpn.length) p.alpn = alpn;
+      }
+      if (params.flow) p.flow = params.flow;
+      if (params.encryption && params.encryption !== 'none') p.encryption = params.encryption;
+      if (security === 'reality') {
+        p['reality-opts'] = { 'public-key': params.pbk || '', 'short-id': params.sid || '' };
+      }
+      const net = (params.type || 'tcp').toLowerCase();
+      p.network = net;
+      if (net === 'ws' || net === 'httpupgrade') {
+        p['ws-opts'] = { path: params.path || '/', headers: {} };
+        if (params.host) p['ws-opts'].headers.Host = params.host;
+        if (net === 'httpupgrade') p['ws-opts']['v2ray-http-upgrade'] = true;
+      } else if (net === 'grpc') {
+        p['grpc-opts'] = { 'grpc-service-name': params.serviceName || '' };
+      }
+      result.push(p);
+    } else if (scheme === 'hysteria2' || scheme === 'hy2') {
+      const p = { name, type: 'hysteria2', server: host, port, password: cred, sni: params.sni || host };
+      if (params.obfs) {
+        p.obfs = params.obfs;
+        if (params['obfs-password']) p['obfs-password'] = params['obfs-password'];
+      }
+      if (alpn && alpn.length) p.alpn = alpn;
+      // 忽略 mport/ports：3x-ui 的 hy2 链接常带 mport，但走 dialer-proxy 链式时端口跳跃不通
+      if (params.insecure === '1' || params.insecure === 'true') p['skip-cert-verify'] = true;
+      result.push(p);
+    } else if (scheme === 'trojan') {
+      const p = {
+        name,
+        type: 'trojan',
+        server: host,
+        port,
+        password: cred,
+        udp: true,
+        sni: params.sni || params.peer || host,
+      };
+      if (alpn && alpn.length) p.alpn = alpn;
+      if (params.fp) p['client-fingerprint'] = params.fp;
+      if (params.type === 'ws') {
+        p.network = 'ws';
+        p['ws-opts'] = { path: params.path || '/', headers: {} };
+        if (params.host) p['ws-opts'].headers.Host = params.host;
+      }
+      if (params.allowInsecure === '1' || params.insecure === '1') p['skip-cert-verify'] = true;
+      result.push(p);
+    }
+  }
+  return result;
+}
+
 // 定义全局排除节点的正则表达式，用于排除非地区节点
 const excludeFilter =
   /群|返利|循环|官网|客服|网站|网址|获取|订阅|流量|到期|机场|下次|版本|官址|备用|过期|已用|联系|邮箱|工单|贩卖|通知|倒卖|防止|国内|地址|频道|电报|无法|说明|提示|访问|支持|教程|关注|更新|作者|加入|超时|收藏|优惠|福利|邀请|好友|失联|选择|剩余|公益|发布|DIZTNA|通路|登录|禁止|定时|渠道|牢记|永久|余额|阁下|本站|刷新|导航|建议|重置|以下|过滤|⚠️|@|t\.me\/\+|\bexpire\b|\bhttps?:\/\/|\.com|\btraffic\b/iu;
@@ -1695,7 +1807,10 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies);
+  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [
+    ...customizeProxies,
+    ...parseShareLinks(customizeLinks),
+  ]);
 
   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
 
