@@ -102,20 +102,33 @@ const customizeProxies = [];
 // 链式自建节点（hytron）：dialer-proxy 指向自动生成的「机场前置」策略组
 const chainCustomizeProxies = [
   {
-    name: 'hytron-hk',
+    name: 'hytron-hk-cf',
     type: 'vless',
-    server: '45.196.237.224',
+    server: 'xui2.223226.xyz',
     port: 443,
     uuid: '3c23d454-da38-4871-a1eb-33a6cb167869',
     udp: true,
     tls: true,
     servername: 'xui2.223226.xyz',
+    alpn: ['h2', 'http/1.1'],
     network: 'ws',
     'ws-opts': {
       path: '/ghbb/',
       headers: { Host: 'xui2.223226.xyz' },
     },
     'client-fingerprint': 'chrome',
+    encryption: 'mlkem768x25519plus.native.0rtt.QSG22BnKpcH3lr51QiVqiS0mQl8NCRbOyIfAAIXILkA',
+    'dialer-proxy': '机场前置',
+  },
+  {
+    name: 'hytron-hk-hy2',
+    type: 'hysteria2',
+    server: 'xui2.223226.xyz',
+    port: 443,
+    password: 'iiwgi47vkjr4hype',
+    sni: 'xui2.223226.xyz',
+    obfs: 'salamander',
+    'obfs-password': 'rd9i8w6uerkuwhdl',
     'dialer-proxy': '机场前置',
   },
 ];
