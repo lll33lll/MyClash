@@ -104,7 +104,7 @@ const customizeProxies = [];
 //           server 或 sni 命中下面 selfNodeServers 列表（默认空，可加自己的服务器地址或域名）
 const selfNodeNameRegex = /自建/;
 const selfNodeServers = [];
-const chainFrontGroupName = '机场前置';
+const chainFrontGroupName = '前置节点';
 
 function isSelfHostedProxy(proxy) {
   const name = String(proxy.name || '');
@@ -1766,7 +1766,7 @@ function main(config) {
     `MATCH,${ruleOptionsEnable.极简模式 ? '默认代理' : '漏网之鱼'}`,
   ];
 
-  // ===== 链式代理（独立版）：识别自建节点 → 「机场前置」组 → dialer-proxy =====
+  // ===== 链式代理（独立版）：识别自建节点 → 「前置节点」组 → dialer-proxy =====
   {
     const isChainable = (p) =>
       ['direct', 'reject', 'reject-drop', 'pass'].indexOf(String(p.type || '').toLowerCase()) === -1;
