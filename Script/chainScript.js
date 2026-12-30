@@ -173,7 +173,12 @@ function parseShareLinks(links) {
     }
     if (!host) continue;
     const name = remark || host + ':' + port;
-    const alpn = params.alpn ? params.alpn.split(',').map((x) => x.trim()).filter(Boolean) : null;
+    const alpn = params.alpn
+      ? params.alpn
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean)
+      : null;
     const security = String(params.security || '').toLowerCase();
 
     if (scheme === 'vless') {
