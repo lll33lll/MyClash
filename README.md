@@ -87,6 +87,7 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScript.js
 - 自动生成「前置节点」`select` 组（订阅里除自建节点外的节点 + 自建节点的「· 前置」副本），并给自建节点自动挂 `dialer-proxy: 前置节点`
 - 链路：本机 → 「前置节点」组里选的节点 → 自建节点 → 目标；在「前置节点」里选「xxx · 前置」就能拿自建节点当前置（自建链自建）
 - 手动添加自建节点：在 `customizeProxies` 里填完整节点定义（原版机制，会自动算作自建节点并挂 `dialer-proxy`）；或把订阅里已有节点的名字写进脚本顶部 `selfNodeNames`；或把服务器地址/域名写进 `selfNodeServers`
+- 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`），一条一行，自动解析成节点（算自建节点）
 - 没识别到自建节点时，行为与全量版一致
 
 |                                                                                   |
