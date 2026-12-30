@@ -22,15 +22,17 @@ jobs:
           const cfg = {
             proxies: [
               { name: '香港 01', type: 'ss', server: '1.2.3.4', port: 443, cipher: 'aes-128-gcm', password: 'x' },
-              { name: '自建-HK', type: 'hysteria2', server: '8.8.8.8', port: 443, password: 'p', sni: 'a.com' },
+              { name: '自建-香港', type: 'hysteria2', server: '8.8.8.8', port: 443, password: 'p', sni: 'a.com' },
             ],
           };
           const out = new Function('config', src + '\nreturn main(config);')(cfg);
           const g = (n) => out['proxy-groups'].find((x) => x.name === n);
           const hk = g('香港').proxies;
-          if (!hk.includes('自建-HK') || !hk.includes('自建-HK · 链式')) throw new Error('香港组应同时有原版和链式: ' + hk.join());
+          const selfName = hk.find((n) => n.includes('自建-香港'));
+          if (!selfName) throw new Error('香港组缺自建原版: ' + hk.join());
+          if (!hk.includes(selfName + ' · 链式')) throw new Error('香港组缺链式副本: ' + hk.join());
           if (g('手动选择').proxies.some((n) => n.includes('· 链式'))) throw new Error('手动选择不应有链式副本');
-          if (!g('自建节点').proxies.includes('自建-HK · 链式')) throw new Error('自建节点组缺链式副本');
+          if (!g('自建节点').proxies.includes(selfName + ' · 链式')) throw new Error('自建节点组缺链式副本');
           console.log('smoke ok:', hk.join(', '));
           EOF
       - name: Commit and push
