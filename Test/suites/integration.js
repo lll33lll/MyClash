@@ -305,8 +305,8 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
       const groups = out['proxy-groups'];
       h.assertDeep(
         groups.map((g) => g.name),
-        ['GLOBAL', '默认代理', '直连'],
-        '极简模式策略组应仅保留 GLOBAL、默认代理和直连',
+        ['GLOBAL', '默认代理', '自建节点', '直连', '机场前置'],
+        '极简模式策略组应仅保留 GLOBAL、默认代理、自建节点（链式）+ 直连 + 机场前置',
       );
       h.assert(!out.dns['fake-ip-filter'].includes('rule-set:googlefcm'), '不应注入 FCM fake-IP 规则');
       h.assert(!out.rules.some((rule) => /,(Google|AI|Telegram|Steam|AdBlock)$/.test(rule)), '不应生成分流规则');
@@ -435,6 +435,7 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
   // ---------------- 代理 IP 版本优先 ----------------
   h.section('集成测试 · 代理IP版本优先');
   const nonDirectProxies = (out) => out.proxies.filter((p) => p.type !== 'direct');
+  const customProxyNameSet = (out) => new Set(groupByName(out['proxy-groups'], '自建节点')?.proxies ?? []);
   h.test('代理IPV4优先=true → 订阅节点统一为 ipv4-prefer，自定义/直连节点不受影响', () => {
     // 注入带 ip-version 的自定义节点，验证其不参与改写
     const customApi = loadScript(scriptFile, (code) =>
@@ -449,11 +450,12 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
     withOptions(customApi, { 代理IPV4优先: true, 代理IPV6优先: false }, () => {
       const out = customApi.main(fx.typicalSubscription());
       const subs = nonDirectProxies(out);
+      const customNames = customProxyNameSet(out);
       h.assert(subs.length > 1, '前置：应存在订阅节点');
       for (const p of subs) {
         if (p.name === '自建独享') {
           h.assertEqual(p['ip-version'], 'ipv6-prefer', '自定义节点不应被改写');
-        } else {
+        } else if (!customNames.has(p.name)) {
           h.assertEqual(p['ip-version'], 'ipv4-prefer', `订阅节点 ${p.name} 应为 ipv4-prefer`);
         }
       }
@@ -467,7 +469,9 @@ function runIntegrationTests(h, api, meta, fx, loadScript, scriptFile) {
   h.test('代理IPV6优先=true → 订阅节点统一为 ipv6-prefer', () =>
     withOptions(api, { 代理IPV4优先: false, 代理IPV6优先: true }, () => {
       const out = api.main(fx.typicalSubscription());
+      const customNames = customProxyNameSet(out);
       for (const p of nonDirectProxies(out)) {
+        if (customNames.has(p.name)) continue;
         h.assertEqual(p['ip-version'], 'ipv6-prefer', `订阅节点 ${p.name} 应为 ipv6-prefer`);
       }
     }),
