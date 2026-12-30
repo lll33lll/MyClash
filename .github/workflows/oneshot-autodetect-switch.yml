@@ -25,7 +25,7 @@ jobs:
           const cfg = {
             proxies: [
               { name: '香港 01', type: 'ss', server: '9.9.9.9', port: 443, cipher: 'aes-128-gcm', password: 'x' },
-              { name: '机场-R', type: 'vless', server: '8.8.8.8', port: 443, uuid: 'x', tls: true, 'reality-opts': { 'public-key': 'p', 'short-id': 's' } },
+              { name: '日本 03', type: 'vless', server: '8.8.8.8', port: 443, uuid: 'x', tls: true, 'reality-opts': { 'public-key': 'p', 'short-id': 's' } },
             ],
           };
           const out = new Function('config', src + '\nreturn main(config);')(cfg);
@@ -34,7 +34,7 @@ jobs:
           if (self.join() !== '我的VPS · 链式') throw new Error('自建节点不对: ' + self.join());
           const front = g('前置节点').proxies;
           if (!front.includes('我的VPS')) throw new Error('前置节点缺自建原版');
-          if (!front.some((n) => n.includes('机场-R'))) throw new Error('机场 reality 节点应留在前置节点: ' + front.join());
+          if (!front.some((n) => n.includes('日本 03'))) throw new Error('机场 reality 节点应留在前置节点: ' + front.join());
           console.log('smoke ok:', self.join(', '), '|', front.join(', '));
           EOF
       - name: Commit and push
