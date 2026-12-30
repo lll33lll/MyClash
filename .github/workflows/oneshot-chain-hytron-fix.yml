@@ -1,0 +1,26 @@
+name: oneshot chain-hytron-fix
+on:
+  push:
+    branches: [chain-hytron-fix]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: chain-hytron-fix
+          fetch-depth: 0
+      - name: Apply patch
+        run: git apply chain-hytron-fix.patch
+      - name: Run tests
+        run: node Test/run-tests.js
+      - name: Commit and push
+        run: |
+          rm -f .github/workflows/oneshot-chain-hytron-fix.yml chain-hytron-fix.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix: hytron 补 vless encryption 并加 hy2 节点"
+          git push origin HEAD:chain-hytron-fix
