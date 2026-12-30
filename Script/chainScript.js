@@ -1942,7 +1942,7 @@ function main(config) {
           type: 'http',
           url: itemUrl,
           interval: 86400,
-          path: `./providers/${pname}.yaml`,
+          path: `./providers/extra-sub-${extraProviderNames.length + 1}.yaml`,
           header: { 'User-Agent': ['clash-verge/v1.0.0'] },
         };
         extraProviderNames.push(pname);
