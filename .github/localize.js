@@ -172,4 +172,24 @@ for (const title of ['配置自定义节点 → 自建节点组', '未启用链�
     ),
   );
 }
+// 旧版 Emby 的外部 URL 与 Bettbox 内置路径不同，逐一核对两者。
+const urlCheck = '        provider.url.endsWith(`/${bundlePath.slice(\'geo/\'.length)}`),';
+if (!cases.includes('const externalEmby =')) {
+  const at = cases.indexOf(urlCheck);
+  const before = cases.lastIndexOf('      h.assert(', at);
+  if (at < 0 || before < 0) throw Error('请检查上游规则源测试结构');
+  const checks = `      const externalEmby = {
+        emby: 'https://cdn.jsdmirror.com/gh/666OS/rules@release/mihomo/domain/Emby.mrs',
+        emos: 'https://cdn.jsdmirror.com/gh/binaryu/emos-proxy-rule@main/rules/emos-mihomo.mrs',
+      }[name];
+      if (externalEmby) {
+        h.assertEqual(provider.url, externalEmby, name + ' 外部规则地址');
+        h.assertEqual(bundlePath, 'geo/geosite/category-emby.mrs', name + ' 内置 Emby 映射');
+        h.assertEqual(provider.path, './ruleset/' + name + '.mrs', name + ' 独立缓存路径');
+      } else {`;
+  const end = cases.indexOf('      );', at);
+  if (end < 0) throw Error('规则源断言不完整');
+  const original = cases.slice(before, end + 8).replace(/^/gm, '  ');
+  cases = cases.slice(0, before) + checks + '\n' + original + '\n      }' + cases.slice(end + 8);
+}
 write(test, cases);
