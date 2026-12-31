@@ -1,0 +1,41 @@
+name: 适配上游 40aaa9d
+on:
+  push:
+    branches: [sync-40aaa9d]
+    paths: [.github/workflows/prepare-40aaa9d.yml]
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          up=40aaa9d4ca289e5429d5f8f8e9385768529f8150
+          git fetch https://github.com/AIsouler/MyClash.git "$up"
+          git merge --no-ff --no-commit -s ours "$up"
+          git restore --source="$up" --staged --worktree -- . ':!.github' ':!Script/chainScript*.js' ':!Config/mihomoConfigLite.yaml'
+          python3 - <<'PY'
+          from pathlib import Path
+          file=Path('.github/localize.js')
+          s=file.read_text()
+          a=s.index('    // 保持配置')
+          b=s.index('    src = swap(src, \'buildCustomGroup',a)
+          s=s[:a]+'''    src = src.replace('链式代理启用时，自定义节点的 dialer-proxy 引用目标', '上游兼容常量，独立版实际使用 chainFrontGroupName');
+          '''+s[b:]
+          s=s.replace("const settings = old.slice(start, end).trim();", "const settings = old.slice(start, end).split('// 上游兼容常量')[0].trim();")
+          file.write_text(s)
+          PY
+          node .github/localize.js
+          sed -i "/^const SCRIPT_FILES = SCRIPTS.map/i SCRIPTS.push({file: 'Script/chainScript.js', suites: ['quickjs']}, {file: 'Script/chainScriptLite.js', suites: ['quickjs']});" Test/lib/scripts.js
+          git add -A
+          git commit -m 'merge: AIsouler/MyClash 40aaa9d，兼容独立全量及精简链式脚本'
+          git push origin HEAD:refs/heads/sync-40aaa9d
