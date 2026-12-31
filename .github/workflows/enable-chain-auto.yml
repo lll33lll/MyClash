@@ -1,0 +1,23 @@
+name: 开启链式版自动选择
+on:
+  push:
+    branches: [chain-auto-select]
+    paths: [.github/workflows/enable-chain-auto.yml]
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          sed -i -E 's/^  (自动选择|生成节点自动选择组): false/  \1: true/' Script/chainScript{,Lite}.js
+          sed -i '/^| 自动选择 \/ 节点自动选择组 /s/关 \/ 关/开 \/ 开/' README.md .github/chain.md
+          sed -i -e 's/(自动选择|智能选择|生成节点自动选择组|生成节点智能选择组|负载均衡|AdBlock)/(智能选择|生成节点智能选择组|负载均衡|AdBlock)/' -e 's/(自动选择|生成节点自动选择组|链式代理): false/(链式代理): false/' -e '/^    const normal = ordinary(src);/i\    src = src.replace(/^  (自动选择|生成节点自动选择组): false/gm, '\''  $1: true'\'');' .github/localize.js
+          node --check .github/localize.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Script/chainScript{,Lite}.js README.md .github/{chain.md,localize.js}
+          git commit -m '独立链式两版默认开启自动选择和生成节点自动选择组，同步 README 和生成规则'
+          git push origin HEAD:chain-auto-select
