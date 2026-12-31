@@ -1957,6 +1957,27 @@ function main(config) {
         g.use = use;
       }
     }
+    // 额外订阅的节点也按地区分进「香港/日本/美国/新加坡/台湾」地区组（mihomo 的 use + filter，只作用于 provider 节点）
+    if (extraProviderNames.length > 0) {
+      const regionFilterPatterns = {
+        香港: '(?i)🇭🇰|香港|HKG?|hong\\s*kong',
+        日本: '(?i)🇯🇵|日本|东京|大阪|京都|JPN?|japan',
+        美国: '(?i)🇺🇸|美国|USA?|america|united\\s*states',
+        新加坡: '(?i)🇸🇬|新加坡|狮城|SGP?|singapore',
+        台湾: '(?i)🇹🇼|台湾|台北|高雄|TWN?|taiwan',
+      };
+      for (const g of newConfig['proxy-groups']) {
+        const baseName = String(g.name).replace(/-自动选择$/, '');
+        const pattern = regionFilterPatterns[baseName];
+        if (!pattern) continue;
+        const use = Array.isArray(g.use) ? g.use : [];
+        for (const n of extraProviderNames) {
+          if (use.indexOf(n) === -1) use.push(n);
+        }
+        g.use = use;
+        if (!g.filter) g.filter = pattern;
+      }
+    }
     if (selfNames.length > 0 && otherNames.length > 0) {
       // 自建节点各生成一份「· 链式」副本（带 dialer-proxy: 前置节点）放进「自建节点」组；
       // 原版自建节点（在手动选择/地区组里）不带 dialer-proxy，选中就是直连，不链式
