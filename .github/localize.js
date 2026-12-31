@@ -31,15 +31,14 @@ for (const suffix of ['', 'Lite']) {
     const start = old.indexOf('// ===== 链式代理（独立版）：自建节点识别配置');
     const end = old.indexOf('// 定义全局排除节点', start);
     if (start < 0 || end < 0 || !old.slice(start, end).includes('function parseShareLinks')) throw Error(target);
-    const settings = old.slice(start, end).trim();
+    const settings = old.slice(start, end).split('// 上游兼容常量')[0].trim();
     // 独立版仅生成链式副本，禁用上游替换原版节点的链式路径。
     src = src.replace(file, target).replaceAll('customProxyConfigs', 'customizeProxies')
       .replace(/^  链式代理: false,.*\n/m, '').replaceAll('ruleOptionsEnable.链式代理', 'false')
       .replace('；启用“链式代理”时必填', '');
     const point = 'const customizeProxies = [];';
     src = swap(src, point, point + '\n\n' + settings + '\n');
-    // 保持配置和解析器与上游区域之间的边界稳定。
-    src = src.replace(/\n+\/\/ 链式代理启用时[^\n]*\nconst dialerProxyName = '链式中转';\n/, '\n');
+    src = src.replace('链式代理启用时，自定义节点的 dialer-proxy 引用目标', '上游兼容常量，独立版实际使用 chainFrontGroupName');
     src = swap(src, 'buildCustomGroup(filteredProxies);', 'buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);');
     src = swap(src, '  validateUniqueNames(proxies, proxyGroups);', '');
     src = swap(src, '  return newConfig;', '  applyChain(newConfig, filteredProxies, customProxyNames);\n  validateUniqueNames(proxies, proxyGroups);\n  return newConfig;');

@@ -1,10 +1,12 @@
 # MyClash
 
-基于 [Mihomo](https://github.com/MetaCubeX/mihomo/tree/Alpha) 的**覆写脚本与配置文件**，仅适用于 mihomo 内核的代理客户端
+基于 [Mihomo](https://github.com/MetaCubeX/mihomo/tree/Alpha) 的**覆写脚本与配置文件**，同时适配 mihomo 与 [Concord](https://github.com/concord-net/concord)（[FlClash](https://github.com/chen08209/FlClash) 新内核）两套内核
 
 > [!IMPORTANT]
 >
-> ⚠️ 使用脚本或配置时，请关闭代理软件的 DNS 覆写功能，以确保功能正常
+> - ⚠️ 使用脚本或配置时，请关闭代理软件的 DNS 覆写功能，以确保功能正常
+> - 脚本仅用于覆写机场提供的配置文件，请勿用于覆写自行编写的配置
+> - 在 Windows 上如需解决 DNS 泄露，需关闭系统“智能多宿主名称解析”，或在代理软件中开启 [严格路由](https://wiki.metacubex.one/config/inbound/tun/#strict-route)
 
 ## 特色功能
 
@@ -15,51 +17,26 @@
 - ✨ **精准国内外分流**：区别于常见的 `cn-domain,直连` 分流方案，本仓库采用优化后的 `cn-ip,直连` 作为兜底规则，结合 `cn-domain` 国内 DNS 分流，减少国内流量误走代理、国外流量误判直连的情况，让分流更精准
 - 🪶 **轻量规则方案**：采用 `rule-set` 按需加载规则，减少配置体积与内存占用
 - 🛡️ **无 DNS 泄露**：DNS 配置与路由规则配套设计，解决 DNS 泄露问题
-- 🔧 **私有 DNS 自动处理**：自动处理机场私有 DNS 与节点域名 hosts 映射，无需手动修改
-- 🪜 **高级代理功能**：支持自定义节点、IPv4 / IPv6 优先及国外 QUIC 屏蔽
+- 🔧 **私有 DNS 自动处理**：自动处理机场私有 DNS 与节点域名 hosts 映射，无需手动修改，完整流程见 **[DNS 与 hosts 处理流程](/Docs/DNSProcessingFlow.md)**
+- 🪜 **高级代理功能**：支持自定义节点、链式代理、IPv4 / IPv6 优先及国外 QUIC 屏蔽
 - 📱 **适配 [Bettbox](https://github.com/appshubcc/Bettbox) 图形化配置**：可直接在图形界面中开关策略组和功能选项，无需手动修改代码
 
-## 版本选择
+---
 
-提供**全量版**和**精简版**，两者功能基本一致，仅分流策略组数量不同：
+## 使用方法
+
+提供**全量版**和**精简版**，两者功能基本一致，仅策略组数量不同（全量版提供更完整的分流策略组与地区策略组，部分策略组默认关闭，可按需开启）：
 
 - **全量版**：包含完整的分流策略组，适合需要精细分流的用户
 - **精简版**：仅保留常用分流策略组，配置更加简洁
 
----
+### 覆写脚本
 
-## 覆写脚本
+按内核与版本选择复制对应的脚本链接导入到客户端即可，导入步骤见下方「脚本导入教程」
 
-> [!IMPORTANT]
->
-> - 脚本仅用于覆写机场提供的配置文件，请勿用于覆写自行编写的配置
-> - 脚本已处理部分机场私有 DNS 和节点域名 hosts 映射导致的解析问题，请关闭代理软件的 DNS 覆写功能
-> - 在 Windows 上如需解决 DNS 泄露，需关闭系统“智能多宿主名称解析”，或在代理软件中开启 [严格路由](https://wiki.metacubex.one/config/inbound/tun/#strict-route)
-
-### DNS 处理（核心特色功能）
-
-越来越多的机场开始使用私有 DNS 解析节点域名，普通公共 DNS 无法正确解析，更有甚者通过 hosts 映射节点域名，再通过本地监听回环到 DNS 解析，普通覆写手段根本无法处理，本项目脚本针对以上情况做了完善的处理，避免覆写后节点无法解析或被解析到垃圾线路（也就是常说的内鬼组），如果遇到解析问题请反馈
-
-### 可配置功能
-
-使用 **[Bettbox](https://github.com/appshubcc/Bettbox)** 时，可以直接通过图形界面管理这些选项
-
-| 分类     | 功能                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------------------------- |
-| 策略组   | 内置多个分流策略组，每个都可单独开关，根据节点自动生成地区策略组，可选择地区自动选择、手动选择及高 / 低倍率组 |
-| 节点处理 | 过滤高倍率、低倍率及非地区节点，可统一设置 IPv4 / IPv6 优先                                                   |
-| 分流     | 可将全部节点加入分流策略组，也可启用极简模式                                                                  |
-| 网络     | 可选屏蔽国外 QUIC 流量                                                                                        |
-| 高级     | 支持自定义节点                                                                                                |
-| 兼容     | 自动处理节点 hosts 映射及机场私有 DNS                                                                         |
-
-### 使用方法（脚本）
-
-选择对应版本，将链接或完整代码按如图所示步骤导入支持脚本覆写的客户端即可
+#### mihomo 脚本
 
 - **全量版**
-
-[mihomoScript.js](/Script/mihomoScript.js)，复制下面这个链接使用👇👇👇
 
 ```text
 https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/mihomoScript.js
@@ -67,54 +44,76 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/mihomoScript.js
 
 - **精简版**
 
-[Script.js](/Script/Script.js)，复制下面这个链接使用👇👇👇
-
 ```text
-https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/Script.js
+https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/mihomoScriptLite.js
 ```
 
-- **链式版（独立，基于全量版）**
+#### mihomo 独立链式版
 
-[chainScript.js](/Script/chainScript.js) —— 全量版 + 链式代理改造（不改原版脚本，不内置任何节点），复制下面这个链接使用👇👇👇
+**[链式全量版](/Script/chainScript.js)**
 
 ```text
 https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScript.js
 ```
 
-链式版说明：
-
-- 自动识别订阅里的**自建节点**：节点名含「自建」/ 带 CF 边缘节点没有的协议特征（`reality-opts`、VLESS `encryption`、hysteria2 等）/ `server`、`sni` 命中脚本顶部 `selfNodeServers` 列表（默认空，可自己加 IP 或域名）
-- 给每条自建节点生成一份「xxx · 链式」副本（带 `dialer-proxy: 前置节点`）放进「自建节点」组；原节点（手动选择 / 地区组里的）不带 `dialer-proxy`，选中就是直连，不链式
-- 自动生成「前置节点」`select` 组（订阅里除自建节点外的节点 + 自建节点原版），在「前置节点」里选谁，链式时第一跳就走谁；选订阅里那条自建节点原版就能自建链自建
-- 链路：本机 → 「前置节点」组里选的节点 → 「自建节点」组里选的「xxx · 链式」→ 目标
-- 地区组（香港/日本/美国…）里也会带上对应的「xxx · 链式」副本，原版（不链式）和链式都能选
-- 手动添加自建节点：在 `customizeProxies` 里填完整节点定义（原版机制，会自动算作自建节点并挂 `dialer-proxy`）；或把订阅里已有节点的名字写进脚本顶部 `selfNodeNames`；或把服务器地址/域名写进 `selfNodeServers`
-- 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`），一条一行，自动解析成节点（算自建节点）
-- 用在普通机场订阅：把自建节点链接填进 `customizeLinks`（或 `selfNodeNames` 点名），并把脚本顶部 `autoDetectSelfNodes` 改成 `false`（否则机场自带的 reality / VLESS encryption / hysteria2 节点也会被当成自建节点）
-- 想再加一个机场订阅当前置：在脚本顶部 `extraSubscriptions` 里填订阅链接（字符串或 `{ name, url }`），生成的配置用 `proxy-providers` 拉取，节点会出现在「前置节点」组里；如果那个订阅的节点域名需要 hosts 映射，可以写进脚本顶部 `extraHosts`（默认为空）；同时也会出现在「默认代理」「手动选择」组里，可以直接选它们当出口（不链式）；地区组（香港/日本/美国/新加坡/台湾）也会用 `use` + `filter` 把额外订阅里对应地区的节点带进来
-- 没识别到自建节点时，行为与全量版一致
-- **推荐用法（自动适配任意机场）**：让机场订阅做**基础订阅**，自建节点链接填进 `customizeLinks`、`autoDetectSelfNodes = false`。机场订阅自带的 `hosts` / 私有 DNS 会被脚本自动处理（节点 `server` 自动按 `hosts` 改写、`proxy-server-nameserver` 保留），换任何机场都不用改脚本。
-- 只有把机场订阅填进 `extraSubscriptions`（proxy-provider）时，因 mihomo 的 provider 不带原订阅的 `hosts` 段，才需要把该机场的 `hosts` 映射写进 `extraHosts`（默认空）
-
-- **链式精简版（独立，基于精简版）**
-
-[chainScriptLite.js](/Script/chainScriptLite.js) —— 精简版 + 链式代理改造（功能、配置项和「链式版」完全一致，只是分流策略组更少），复制下面这个链接使用👇👇👇
+**[链式精简版](/Script/chainScriptLite.js)**
 
 ```text
 https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScriptLite.js
 ```
 
-用法跟「链式版」一样：脚本顶部有 `selfNodeNameRegex` / `selfNodeServers` / `selfNodeNames` / `autoDetectSelfNodes` / `customizeLinks` / `extraSubscriptions` 这些配置项，「自建节点」「前置节点」两个组的用法也一样（见上面链式版说明）。
+两版用法一致，不内置节点。只导入一个脚本，不要与普通版的「链式中转 / 链式落地」叠加。脚本默认关闭自动/智能选择和 AdBlock，不影响静态 YAML 的设置。普通精简版旧地址 `Script/Script.js` 仍可用。
+
+1. **机场作为基础订阅**，由脚本处理基础订阅的 hosts 和私有 DNS。要手填链接，请在客户端用完整代码导入，更新前先备份填过的内容，切勿把私人链接提交到公开仓库。
+2. **添加额外订阅**：找到 `extraSubscriptions`，把订阅 URL 粘到预留的单引号内。多条时每行一条，用逗号分隔，也支持 `{ name: '订阅名', url: '订阅地址' }`。节点可在「默认代理」「手动选择」及已有的香港、日本、美国、新加坡、台湾等对应地区组中选择；有「前置节点」时也会加入。使用 `use` + `filter` 按地区匹配，额外订阅不会单独创建地区组。provider 不带原订阅 hosts，必要时用 `extraHosts` 补充。
+3. **指定链式出口**：自动识别基础订阅中名称含「自建」或具有 Reality、VLESS encryption、Hysteria/Hysteria2、TUIC、WireGuard 等特征的节点。也可在 `selfNodeNames` 填标准化后的节点名，或在 `selfNodeServers` 填服务器地址、SNI。机场节点误判时设 `autoDetectSelfNodes = false`，保留名称和手动匹配。
+4. **直接加自建节点**：在 `customizeLinks` 的引号内粘贴 `vless://`、`hysteria2://` 或 `trojan://` 分享链接，也可在 `customizeProxies` 填完整节点对象。额外订阅由内核在脚本运行后加载，**仅填额外订阅不会把里面的节点识别为链式出口**，要用其中一条作出口可另贴分享链接。
+5. **怎么选**：「手动选择」下面依次是「前置节点」「自建节点」。在前者选机场节点或另一条自建原版，在后者选 `节点名 · 链式`，再把「默认代理」或目标策略指向「自建节点」。路径为本机 → 前置 → 自建出口 → 目标。不要选同一节点做两跳。手动选择里保留原版，地区组内原版和链式副本都能选。没有可用的自建出口或前置时不生成链式副本。
+
+#### FlClash (concord) 脚本
+
+FlClash 新版已切换为 Concord 内核，与 mihomo 版的差异见 **[FlClash（Concord 内核）兼容性说明](/Docs/FlClashConcord.md)**
+
+- **全量版**
+
+```text
+https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/concordScript.js
+```
+
+- **精简版**
+
+```text
+https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/concordScriptLite.js
+```
+
+#### 脚本导入教程
+
+以 Bettbox 为例，选择对应版本，将链接或完整代码按如图所示步骤导入支持脚本覆写的客户端即可
 
 |                                                                                   |
 | --------------------------------------------------------------------------------- |
 | ![img](https://raw.githubusercontent.com/AIsouler/MyClash/main/Image/import.webp) |
 
----
+#### DNS 处理（脚本核心特色功能）
 
-## 配置文件
+越来越多的机场开始使用私有 DNS 解析节点域名，普通公共 DNS 无法正确解析，更有甚者通过 hosts 映射节点域名，再通过本地监听回环到 DNS 解析，普通覆写手段根本无法处理，本项目脚本针对以上情况做了完善的处理，避免覆写后节点无法解析或被解析到垃圾线路（也就是常说的内鬼组），如果遇到解析问题请反馈。完整流程（私有 DNS 提取、hosts 改写判定、策略补齐与压缩）见 **[DNS 与 hosts 处理流程](/Docs/DNSProcessingFlow.md)**
 
-配置文件与覆写脚本的整体效果基本一致，但由于 YAML 是静态配置，无法像脚本那样灵活处理
+#### 脚本可配置功能
+
+使用 **[Bettbox](https://github.com/appshubcc/Bettbox)** 时，可以直接通过图形界面管理这些选项
+
+| 分类     | 功能                                                                                                                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 策略组   | 内置多个分流策略组，每个都可单独开关；节点策略组（地区、低倍率、高倍率、家宽）均可单独开关，关闭地区组后其节点归入其他节点，另可选择地区智能选择（Concord 版）/地区自动选择（mihomo 版）及手动选择 |
+| 节点处理 | 过滤高倍率、低倍率及非地区节点，可统一设置 IPv4 / IPv6 优先                                                                                                                                                     |
+| 分流     | 可将全部节点加入分流策略组，也可启用极简国内外分流模式                                                                                                                                                          |
+| 网络     | 可选屏蔽代理 QUIC 流量                                                                                                                                                                                          |
+| 高级     | 支持自定义节点与链式代理                                                                                                                                                                                        |
+| 兼容     | 自动处理节点 hosts 映射及机场私有 DNS                                                                                                                                                                           |
+
+### 配置文件
+
+配置文件仅提供**全量版**，与覆写脚本的整体效果基本一致，但由于 YAML 是静态配置，无法像脚本那样灵活处理
 
 因此存在以下限制：
 
@@ -122,24 +121,18 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScriptLite.j
 - 无法根据节点动态生成地区策略组，未匹配到节点的地区会回退到 `REJECT`
 - 使用私有 DNS 或 hosts 节点域名映射的机场，需要手动写入配置
 
-### 使用方法（配置）
+导入后需在 `proxy-providers` 中把 `provider1` 的 `url` 换成你的订阅链接（订阅需要解密时再填 `age-secret-key`）
 
-选择对应版本，将链接或完整代码导入 mihomo 客户端即可
-
-- **全量版**
-
-[mihomoConfig.yaml](/Config/mihomoConfig.yaml)，复制下面这个链接使用👇👇👇
+#### mihomo 配置
 
 ```text
 https://raw.githubusercontent.com/lll33lll/MyClash/main/Config/mihomoConfig.yaml
 ```
 
-- **精简版**
-
-[mihomoConfigLite.yaml](/Config/mihomoConfigLite.yaml)，复制下面这个链接使用👇👇👇
+#### FlClash (concord) 配置
 
 ```text
-https://raw.githubusercontent.com/lll33lll/MyClash/main/Config/mihomoConfigLite.yaml
+https://raw.githubusercontent.com/lll33lll/MyClash/main/Config/concordConfig.yaml
 ```
 
 ---
@@ -165,4 +158,3 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Config/mihomoConfigLite.
 - [YiXuanZX/rules](https://github.com/YiXuanZX/rules)
 - [appshubcc/bett-rules](https://github.com/appshubcc/bett-rules)
 - [Koolson/Qure](https://github.com/Koolson/Qure)
-- [jsdmirror/JSDMirror](https://github.com/jsdmirror/JSDMirror)

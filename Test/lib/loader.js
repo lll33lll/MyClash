@@ -17,24 +17,30 @@ const EXPORT_SUFFIX = `
   matchDomainPattern,
   applyHostsToProxies,
   stripDnsSuffix,
+  toNonEmptyList,
+  normalizeDnsList,
+  isIpAddress,
+  isLoopbackHost,
+  shouldFilterDns,
   simplifyDomainPolicy,
-  getMatchedRegions,
+  getMatchedNodeGroups,
   toMatchableName,
   normalizeProxyName,
   fixDialerProxy,
-  isIpAddress,
-  defaultDNS,
-  proxyServerDNS,
-  ruleOptionsEnable
-};
-// 仅全量版存在 buildCustomizeGroups，精简版无此函数时保持导出不报错
-if (typeof buildCustomizeGroups !== 'undefined') {
-  module.exports.buildCustomizeGroups = buildCustomizeGroups;
-}`;
+  buildCustomGroup,
+  ruleOptionsEnable,
+  baseGroupConfigs,
+  functionalGroupConfigs,
+  nodeGroupConfigs,
+  // concord 版不再定义 serviceConfigs（仅 mihomo 版用于 Bettbox 图形化界面聚合）
+  serviceConfigs: typeof serviceConfigs === 'undefined' ? null : serviceConfigs,
+  // concord 版已移除 Bettbox 适配；缺失时导出 null，避免整份脚本加载失败
+  Compatible_With_Bettbox: typeof Compatible_With_Bettbox === 'undefined' ? null : Compatible_With_Bettbox
+};`;
 
 /**
  * 加载指定覆写脚本，返回其导出的符号。
- * @param {string} scriptPath 相对仓库根目录的脚本路径，如 'Script/Script.js'
+ * @param {string} scriptPath 相对仓库根目录的脚本路径，如 'Script/mihomoScriptLite.js'
  * @param {(code: string) => string} [transform] 可选：在沙箱执行前对源码做字符串变换（用于注入自定义节点等静态配置）
  */
 function loadScript(scriptPath, transform) {
