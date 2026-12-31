@@ -139,13 +139,10 @@ const extraSubscriptions = [
   '', // ← 把机场订阅链接粘在这对引号里
 ];
 
-// 额外订阅（机场订阅）自带 hosts 映射的话，填在这里（mihomo 的 proxy-provider 不会带上原订阅的 hosts 段）。
-// LinkCube 这三个已经在下面填好：机场节点域名要映射到 -cloud.dev 那个才是优化入口，否则会解析到 89.167.156.x，延迟会高。
-const extraHosts = {
-  'linode-bj.linkcubecloud.dev': 'linode-bj.linkcube-cloud.dev',
-  'linode-gz.linkcubecloud.dev': 'linode-gz.linkcube-cloud.dev',
-  'linode-sh.linkcubecloud.dev': 'linode-sh.linkcube-cloud.dev',
-};
+// 额外订阅（机场订阅）自带 hosts 映射的话，可以填在这里（mihomo 的 proxy-provider 不会带上原订阅的 hosts 段）：
+//   '节点域名': '优化入口域名或 IP'
+// 默认空；机场订阅做「基础订阅」时不需要这个（脚本会自动处理订阅自带的 hosts）。
+const extraHosts = {};
 
 function parseShareLinks(links) {
   const result = [];
