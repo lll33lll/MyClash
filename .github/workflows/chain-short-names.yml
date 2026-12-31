@@ -1,0 +1,21 @@
+name: 独立版组名简化
+on:
+  push:
+    branches: [chain-short-names]
+    paths: [.github/workflows/chain-short-names.yml]
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          sed -i "s/'前置节点'/'中转'/g;s/'落地节点'/'落地'/g;s/“落地节点”/“落地”/g;s/「前置节点」/「中转」/g;s/只有副本使用前置节点/只有副本使用「中转」组/g" Script/chainScript{,Lite}.js .github/chain.js .github/localize.js
+          sed -i 's/「前置节点」/「中转」/g;s/「落地节点」/「落地」/g' README.md .github/chain.md
+          git add Script/chainScript{,Lite}.js .github/chain.{js,md} .github/localize.js README.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '独立链式全量和精简版：前置节点、落地节点改为中转、落地'
+          git push origin HEAD:chain-short-names
