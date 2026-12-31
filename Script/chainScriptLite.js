@@ -2470,7 +2470,7 @@ function applyChain(config, filtered, customNames) {
   const front = {
     ...selectBaseOption,
     name: chainFrontGroupName,
-    icon: `${iconBaseUrl}Proxy.svg`,
+    icon: `${iconBaseUrl}Bypass.svg`,
     proxies: [...others, ...self.map((p) => p.name)],
     ...(use.length ? { use } : {}),
   };
