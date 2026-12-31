@@ -2787,6 +2787,13 @@ function main(config) {
     directGroup,
     ...generatedNodeGroups,
   ];
+  if (chainGroup && customNodeGroup) {
+    const manual = proxyGroups.findIndex((g) => g.name === '手动选择');
+    const anchor = manual >= 0 ? manual : proxyGroups.findIndex((g) => g.name === '默认代理');
+    proxyGroups.splice(proxyGroups.indexOf(chainGroup), 1);
+    proxyGroups.splice(proxyGroups.indexOf(customNodeGroup), 1);
+    proxyGroups.splice(anchor + 1, 0, chainGroup, customNodeGroup);
+  }
   validateUniqueNames(proxies, proxyGroups);
 
   newConfig['proxies'] = proxies;
