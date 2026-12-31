@@ -1579,7 +1579,7 @@ function runIntegrationTests(h, api, fx, loadScript, script) {
     const cfg = fx.typicalSubscription();
     // 为自定义节点域名添加 hosts 映射，验证自定义节点不参与 hosts 改写
     cfg.hosts['custom1.example.com'] = '9.9.9.9';
-    const out = customApi.main(cfg);
+    const out = withOptions(customApi, { 链式代理: false }, () => customApi.main(cfg));
     const n = proxyNames(out.proxies);
 
     // 标准化后与订阅节点重名 → 添加“自建-”前缀（国旗在前且无多余空格）；未重名 → 保持原名
@@ -1634,7 +1634,7 @@ function runIntegrationTests(h, api, fx, loadScript, script) {
     const customApi = loadScript(scriptFile, (code) =>
       code.replace('const customProxyConfigs = [];', chainCustomInjection),
     );
-    const out = customApi.main(fx.typicalSubscription());
+    const out = withOptions(customApi, { 链式代理: false }, () => customApi.main(fx.typicalSubscription()));
     const n = proxyNames(out.proxies);
     h.assert(n.includes('🇭🇰 自建-香港 01 | 中转'), '重名自定义节点应加自建- 前缀');
     h.assert(n.includes('🇯🇵 自建-日本-01'), '自定义节点名称保持不变');
