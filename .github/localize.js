@@ -1,89 +1,68 @@
 'use strict';
-
-/**
- * 把 README 里指向上游仓库的脚本 / 配置链接，改成本仓库的链接。
- *
- * 同步上游时这一步会重跑，所以上游怎么改 README 都不会把链接改回去，
- * 也不会产生合并冲突（先以上游为准合并，再重写链接）。
- * 图片链接故意不改：图片内容一样，指向上游可以少一份本地差异。
- *
- * 另外兜底 fork 的「默认关闭自动测速」改动：同步上游用 -X theirs 合并，
- * 冲突处会取上游版本，这里把被冲掉的默认值与 select 组配置重新写回（见文件末尾）。
- */
-
-const fs = require('fs');
-
-const UPSTREAM = 'AIsouler/MyClash';
-const repo = process.env.GITHUB_REPOSITORY || '';
-
-if (!repo) {
-  console.error('✗ 拿不到 GITHUB_REPOSITORY，跳过本地化');
-  process.exit(0);
+const fs = require('node:fs');
+const read = (file) => fs.readFileSync(file, 'utf8');
+const write = (file, text) => fs.writeFileSync(file, text);
+const repo = process.env.GITHUB_REPOSITORY || 'lll33lll/MyClash';
+if (repo === 'AIsouler/MyClash') process.exit(0);
+function swap(src, from, to) {
+  if (src.split(from).length !== 2) throw Error('请检查上游结构：' + from);
+  return src.replace(from, () => to);
 }
-if (repo === UPSTREAM) {
-  console.log('当前就是上游仓库，无需本地化');
-  process.exit(0);
-}
-
-const pattern = new RegExp(
-  'https://raw\\.githubusercontent\\.com/' + UPSTREAM.replace('/', '\\/') + '/main/(Script|Config)/',
-  'g',
-);
-
-let total = 0;
-for (const file of ['README.md']) {
-  if (!fs.existsSync(file)) continue;
-  const src = fs.readFileSync(file, 'utf8');
-  const out = src.replace(pattern, `https://raw.githubusercontent.com/${repo}/main/$1/`);
-  if (out === src) continue;
-  fs.writeFileSync(file, out);
-  const n = (src.match(pattern) || []).length;
-  total += n;
-  console.log(`  ${file}：改了 ${n} 处链接`);
-}
-
-console.log(total ? `✓ 已指向 ${repo}` : '链接已是本仓库，无需改动');
-
-// ---------------------------------------------------------------------------
-// 兜底 fork 的「默认关闭自动测速」改动
-//
-// 同步上游用 git merge -X theirs 合并：冲突处会取上游版本，上游一旦改到这几个
-// 默认值或 select 组配置，本 fork 的改动就会被冲掉，这里在合并之后写回去。
-// 只做精确替换、可重复执行；找不到对应结构时只警告，不让同步失败。
-// ---------------------------------------------------------------------------
-const FORK_SCRIPTS = [
-  { file: 'Script/Script.js', switches: ['自动选择', '生成地区自动选择组', 'AdBlock'] },
-  { file: 'Script/mihomoScript.js', switches: ['自动选择', '负载均衡', '生成地区自动选择组', 'AdBlock'] },
-];
-const STRIPPED_SELECT_BASE = "const selectBaseOption = {\n  type: 'select',\n  'empty-fallback': 'REJECT',\n};";
-const LEGACY_SELECT_BASE = "const selectBaseOption = {\n  ...groupBaseOption,\n  type: 'select',\n};";
-
-let forkPatched = 0;
-for (const { file, switches } of FORK_SCRIPTS) {
-  if (!fs.existsSync(file)) continue;
-  const src = fs.readFileSync(file, 'utf8');
-  let out = src;
-
-  for (const key of switches) {
-    if (out.includes(key + ': false')) continue;
-    if (out.includes(key + ': true')) {
-      out = out.replace(key + ': true', key + ': false');
-      forkPatched++;
-      continue;
-    }
-    console.warn('  ⚠ ' + file + '：找不到「' + key + '」开关，跳过');
+const local = (s) => s.replace(/https:\/\/raw\.githubusercontent\.com\/AIsouler\/MyClash\/main\/(Script|Config)\//g, `https://raw.githubusercontent.com/${repo}/main/$1/`);
+for (const file of ['README.md', ...fs.readdirSync('Docs').filter((n) => n.endsWith('.md')).map((n) => 'Docs/' + n)]) {
+  let text = read(file);
+  if (file === 'README.md' && !text.includes('#### mihomo 独立链式版')) {
+    const marker = '#### FlClash (concord) 脚本';
+    text = swap(text, marker, read('.github/chain.md') + '\n' + marker);
   }
+  write(file, local(text));
+}
 
-  if (!out.includes(STRIPPED_SELECT_BASE) && out.includes(LEGACY_SELECT_BASE)) {
-    out = out.replace(LEGACY_SELECT_BASE, STRIPPED_SELECT_BASE);
-    forkPatched++;
-  } else if (!out.includes(STRIPPED_SELECT_BASE)) {
-    console.warn('  ⚠ ' + file + '：selectBaseOption 结构与预期不符，未处理');
-  }
-
-  if (out !== src) {
-    fs.writeFileSync(file, out);
-    console.log('  ' + file + '：已恢复「关闭自动测速」的 fork 默认');
+for (const suffix of ['', 'Lite']) {
+  for (const kernel of ['mihomo', 'concord']) {
+    const file = `Script/${kernel}Script${suffix}.js`;
+    let src = local(read(file)).replace(/^  (自动选择|智能选择|生成节点自动选择组|生成节点智能选择组|负载均衡|AdBlock): true/gm, '  $1: false');
+    src = src.replace('const selectBaseOption = {\n  ...groupBaseOption,', "const selectBaseOption = {\n  'empty-fallback': 'REJECT',");
+    write(file, src);
+    if (kernel !== 'mihomo') continue;
+    if (suffix) write('Script/Script.js', src);
+    const target = `Script/chainScript${suffix}.js`;
+    const old = read(target);
+    const start = old.indexOf('// ===== 链式代理（独立版）：自建节点识别配置');
+    const end = old.indexOf('// 定义全局排除节点', start);
+    if (start < 0 || end < 0 || !old.slice(start, end).includes('function parseShareLinks')) throw Error(target);
+    const settings = old.slice(start, end).split('// 上游兼容常量')[0].trim();
+    // 独立版仅生成链式副本，禁用上游替换原版节点的链式路径。
+    src = src.replace(file, target).replaceAll('customProxyConfigs', 'customizeProxies')
+      .replace(/^  链式代理: false,.*\n/m, '').replaceAll('ruleOptionsEnable.链式代理', 'false')
+      .replace('；启用“链式代理”时必填', '');
+    const point = 'const customizeProxies = [];';
+    src = swap(src, point, point + '\n\n' + settings + '\n');
+    src = src.replace('链式代理启用时，自定义节点的 dialer-proxy 引用目标', '上游兼容常量，独立版实际使用 chainFrontGroupName');
+    src = swap(src, 'buildCustomGroup(filteredProxies);', 'buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);');
+    src = swap(src, '  validateUniqueNames(proxies, proxyGroups);', '');
+    src = swap(src, '  return newConfig;', '  applyChain(newConfig, filteredProxies, customProxyNames);\n  validateUniqueNames(proxies, proxyGroups);\n  return newConfig;');
+    write(target, src.trimEnd() + '\n\n' + read('.github/chain.js'));
   }
 }
-console.log(forkPatched ? '✓ 已恢复 fork 默认（关闭自动测速）' : 'fork 默认（关闭自动测速）未被改动');
+
+// 仅在验证自动/智能分组的场景显式开启对应开关，保留原断言。
+const test = 'Test/suites/integration.js';
+let cases = read(test);
+for (const [title, options] of [
+  ['极简国内外分流模式仅保留基础策略组', "[script.meta.smart ? '智能选择' : '自动选择']: true"],
+  ['极简国内外分流模式生成隐藏的智能选择组', '智能选择: true'],
+  ['生成节点自动选择组=true', '生成节点自动选择组: true'],
+  ['生成节点智能选择组=true', '生成节点智能选择组: true'],
+  ['地区组不生成自动选择组，Smart', '生成节点智能选择组: true'],
+  ['隐藏节点手动选择组=true → 地区组与嵌套', '生成节点智能选择组: true'],
+  ['正常模式生成隐藏的智能选择基础组', '智能选择: true'],
+]) {
+  const at = cases.indexOf(`h.test('${title}`);
+  if (at < 0) continue;
+  const next = cases.indexOf('h.test(', at + 1);
+  const block = cases.slice(at, next < 0 ? undefined : next);
+  if (block.includes('withOptions(api, { ' + options)) continue;
+  cases = cases.replace(block, () => block.replace(/const out = (api.main\(fx\.\w+\(\)\));/, `const out = withOptions(api, { ${options} }, () => $1);`));
+}
+write(test, cases);

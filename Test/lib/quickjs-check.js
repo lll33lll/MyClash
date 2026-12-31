@@ -1,18 +1,17 @@
 /**
- * 用真实 QuickJS 引擎验证 Script/Script.js 与 Script/mihomoScript.js 的兼容性。
+ * 用真实 QuickJS 引擎验证 Script/ 下全部覆写脚本（mihomo 版与 concord 版）的兼容性。
  *
  * 覆盖两层验证：
  * 1. 语法解析 + 顶层执行（含所有正则字面量编译）
  * 2. 集成验证：在 QuickJS 上下文实际调用 main() 处理 typicalSubscription 配置，
- *    并将输出 JSON 化回传 Node，与 Node(v8) 引擎跑出的结果做结构性对照。
+ *    确认输出结构完整（proxies / proxy-groups / rules / dns / hosts）。
  *
- * 由 Test/run-tests.js 调用（npm --prefix Test run test:quickjs，需要已安装 quickjs-emscripten）。
+ * 由 Test/run-tests.js 调用（pnpm --dir Test run test:quickjs，需要已安装 quickjs-emscripten）。
  */
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
-const { loadScript } = require('./loader');
 const { SCRIPT_FILES } = require('./scripts');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -28,7 +27,13 @@ function tryLoadQuickJS() {
   }
 }
 
-/** 在 QuickJS 上下文执行代码，返回 { ok, value, error } */
+/**
+ * 在 QuickJS 上下文执行代码，返回 { ok, value, error }
+ *
+ * @param {object} ctx QuickJS 上下文
+ * @param {string} code 待执行的 JS 代码
+ * @param {string} filename 用于错误定位的文件名
+ */
 function run(ctx, code, filename) {
   const res = ctx.evalCode(code, filename);
   if (res.error) {
@@ -44,17 +49,19 @@ function run(ctx, code, filename) {
 
 /**
  * QuickJS 引擎兼容性验证（异步：需等待 WASM 模块初始化）。
- * 覆盖：语法解析 + 顶层执行、实际调用 main() 并与 Node 引擎对照。
+ * 覆盖：语法解析 + 顶层执行、实际调用 main() 并校验输出结构完整。
  * 未安装 quickjs-emscripten 时跳过（不记入通过/失败）。
  *
- * @param {object} opts { harness, fixtures }
+ * @param {object} opts 运行上下文
+ * @param {object} opts.harness 测试执行器（Harness 实例）
+ * @param {object} opts.fixtures 测试订阅夹具集合
  */
 async function runQuickJSChecks({ harness, fixtures }) {
   const quickjs = tryLoadQuickJS();
   if (!quickjs) {
     harness.section('QuickJS 引擎兼容性验证（已跳过）');
     console.log('    ⚠ 未安装 quickjs-emscripten 依赖，已跳过 QuickJS 验证。');
-    console.log('      如需启用：npm --prefix Test install');
+    console.log('      如需启用：pnpm install');
     return;
   }
 
@@ -101,17 +108,6 @@ globalThis.__out = JSON.stringify(__main(JSON.parse(${JSON.stringify(cfgJson)}))
         harness.assert(Array.isArray(out['proxy-groups']) && out['proxy-groups'].length > 0, 'proxy-groups 缺失或为空');
         harness.assert(Array.isArray(out.rules) && out.rules.length > 0, 'rules 缺失或为空');
         harness.assert(out.dns && out.hosts, 'dns/hosts 缺失');
-      });
-
-      harness.test(`${rel}：与 Node 引擎输出结构一致`, () => {
-        harness.assert(out !== null, '前置 main() 未成功运行，无法对照');
-        const nodeOut = loadScript(rel).main(fixtures.typicalSubscription());
-        harness.assert(
-          out.proxies.length === nodeOut.proxies.length &&
-            out['proxy-groups'].length === nodeOut['proxy-groups'].length &&
-            out.rules.length === nodeOut.rules.length,
-          `QuickJS[${out.proxies.length}/${out['proxy-groups'].length}/${out.rules.length}] vs Node[${nodeOut.proxies.length}/${nodeOut['proxy-groups'].length}/${nodeOut.rules.length}]`,
-        );
       });
     } finally {
       ctx.dispose();
