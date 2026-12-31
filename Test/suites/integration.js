@@ -919,7 +919,9 @@ function runIntegrationTests(h, api, fx, loadScript, script) {
   });
   h.test('极简国内外分流模式仅保留基础策略组且 MATCH 走默认代理', () =>
     withOptions(api, { 极简国内外分流模式: true }, () => {
-      const out = withOptions(api, { [script.meta.smart ? '智能选择' : '自动选择']: true }, () => api.main(fx.typicalSubscription()));
+      const out = withOptions(api, { [script.meta.smart ? '智能选择' : '自动选择']: true }, () =>
+        api.main(fx.typicalSubscription()),
+      );
       const groups = out['proxy-groups'];
       const expectedNames = script.meta.smart
         ? ['GLOBAL', '默认代理', '智能选择', '直连']

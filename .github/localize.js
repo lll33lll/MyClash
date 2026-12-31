@@ -8,8 +8,18 @@ function swap(src, from, to) {
   if (src.split(from).length !== 2) throw Error('请检查上游结构：' + from);
   return src.replace(from, () => to);
 }
-const local = (s) => s.replace(/https:\/\/raw\.githubusercontent\.com\/AIsouler\/MyClash\/main\/(Script|Config)\//g, `https://raw.githubusercontent.com/${repo}/main/$1/`);
-for (const file of ['README.md', ...fs.readdirSync('Docs').filter((n) => n.endsWith('.md')).map((n) => 'Docs/' + n)]) {
+const local = (s) =>
+  s.replace(
+    /https:\/\/raw\.githubusercontent\.com\/AIsouler\/MyClash\/main\/(Script|Config)\//g,
+    `https://raw.githubusercontent.com/${repo}/main/$1/`,
+  );
+for (const file of [
+  'README.md',
+  ...fs
+    .readdirSync('Docs')
+    .filter((n) => n.endsWith('.md'))
+    .map((n) => 'Docs/' + n),
+]) {
   let text = read(file);
   if (file === 'README.md' && !text.includes('#### mihomo 独立链式版')) {
     const marker = '#### FlClash (concord) 脚本';
@@ -21,8 +31,14 @@ for (const file of ['README.md', ...fs.readdirSync('Docs').filter((n) => n.endsW
 for (const suffix of ['', 'Lite']) {
   for (const kernel of ['mihomo', 'concord']) {
     const file = `Script/${kernel}Script${suffix}.js`;
-    let src = local(read(file)).replace(/^  (自动选择|智能选择|生成节点自动选择组|生成节点智能选择组|负载均衡|AdBlock): true/gm, '  $1: false');
-    src = src.replace('const selectBaseOption = {\n  ...groupBaseOption,', "const selectBaseOption = {\n  'empty-fallback': 'REJECT',");
+    let src = local(read(file)).replace(
+      /^  (自动选择|智能选择|生成节点自动选择组|生成节点智能选择组|负载均衡|AdBlock): true/gm,
+      '  $1: false',
+    );
+    src = src.replace(
+      'const selectBaseOption = {\n  ...groupBaseOption,',
+      "const selectBaseOption = {\n  'empty-fallback': 'REJECT',",
+    );
     write(file, src);
     if (kernel !== 'mihomo') continue;
     if (suffix) write('Script/Script.js', src);
@@ -33,15 +49,29 @@ for (const suffix of ['', 'Lite']) {
     if (start < 0 || end < 0 || !old.slice(start, end).includes('function parseShareLinks')) throw Error(target);
     const settings = old.slice(start, end).split('// 上游兼容常量')[0].trim();
     // 独立版仅生成链式副本，禁用上游替换原版节点的链式路径。
-    src = src.replace(file, target).replaceAll('customProxyConfigs', 'customizeProxies')
-      .replace(/^  链式代理: false,.*\n/m, '').replaceAll('ruleOptionsEnable.链式代理', 'false')
+    src = src
+      .replace(file, target)
+      .replaceAll('customProxyConfigs', 'customizeProxies')
+      .replace(/^  链式代理: false,.*\n/m, '')
+      .replaceAll('ruleOptionsEnable.链式代理', 'false')
       .replace('；启用“链式代理”时必填', '');
     const point = 'const customizeProxies = [];';
     src = swap(src, point, point + '\n\n' + settings + '\n');
-    src = src.replace('链式代理启用时，自定义节点的 dialer-proxy 引用目标', '上游兼容常量，独立版实际使用 chainFrontGroupName');
-    src = swap(src, 'buildCustomGroup(filteredProxies);', 'buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);');
+    src = src.replace(
+      '链式代理启用时，自定义节点的 dialer-proxy 引用目标',
+      '上游兼容常量，独立版实际使用 chainFrontGroupName',
+    );
+    src = swap(
+      src,
+      'buildCustomGroup(filteredProxies);',
+      'buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);',
+    );
     src = swap(src, '  validateUniqueNames(proxies, proxyGroups);', '');
-    src = swap(src, '  return newConfig;', '  applyChain(newConfig, filteredProxies, customProxyNames);\n  validateUniqueNames(proxies, proxyGroups);\n  return newConfig;');
+    src = swap(
+      src,
+      '  return newConfig;',
+      '  applyChain(newConfig, filteredProxies, customProxyNames);\n  validateUniqueNames(proxies, proxyGroups);\n  return newConfig;',
+    );
     write(target, src.trimEnd() + '\n\n' + read('.github/chain.js'));
   }
 }
@@ -63,6 +93,8 @@ for (const [title, options] of [
   const next = cases.indexOf('h.test(', at + 1);
   const block = cases.slice(at, next < 0 ? undefined : next);
   if (block.includes('withOptions(api, { ' + options)) continue;
-  cases = cases.replace(block, () => block.replace(/const out = (api.main\(fx\.\w+\(\)\));/, `const out = withOptions(api, { ${options} }, () => $1);`));
+  cases = cases.replace(block, () =>
+    block.replace(/const out = (api.main\(fx\.\w+\(\)\));/, `const out = withOptions(api, { ${options} }, () => $1);`),
+  );
 }
 write(test, cases);

@@ -275,7 +275,6 @@ function parseShareLinks(links) {
   return result;
 }
 
-
 // 上游兼容常量，独立版实际使用 chainFrontGroupName
 const dialerProxyName = '链式中转';
 
@@ -2736,7 +2735,10 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);
+  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [
+    ...customizeProxies,
+    ...parseShareLinks(customizeLinks),
+  ]);
 
   const generatedNodeGroups = ruleOptionsEnable.极简国内外分流模式
     ? []
@@ -2822,7 +2824,6 @@ function main(config) {
     ...generatedNodeGroups,
   ];
 
-
   newConfig['proxies'] = proxies;
   newConfig['proxy-groups'] = proxyGroups;
   newConfig['rule-providers'] = finalRuleProviders;
@@ -2850,7 +2851,10 @@ function applyChain(config, filtered, customNames) {
     const providers = (config['proxy-providers'] = config['proxy-providers'] || {});
     if (name in providers) continue;
     providers[name] = {
-      type: 'http', url, proxy: 'DIRECT', interval: 86400,
+      type: 'http',
+      url,
+      proxy: 'DIRECT',
+      interval: 86400,
       path: `./providers/extra-sub-${index}.yaml`,
       header: { 'User-Agent': ['clash-verge/v1.0.0'] },
     };
@@ -2864,15 +2868,20 @@ function applyChain(config, filtered, customNames) {
       if (!region && g.name !== '默认代理' && g.name !== '手动选择') continue;
       g.use = [...new Set([...(g.use || []), ...use])];
       // 将上游缩写边界转换为兼容不支持前后查找的正则引擎的形式。
-      if (region) g.filter = '(?i)' + region.source.split('(?<![A-Za-z])').join('(^|[^A-Za-z])').split('(?![A-Za-z])').join('($|[^A-Za-z])');
+      if (region)
+        g.filter =
+          '(?i)' +
+          region.source.split('(?<![A-Za-z])').join('(^|[^A-Za-z])').split('(?![A-Za-z])').join('($|[^A-Za-z])');
     }
   }
 
   // 对改写 hosts 前后的地址均可点名。已有上游链路的节点不加入前置池，避免嵌套或循环。
   const marked = new Set([...customNames, ...filtered.filter(isSelfHostedProxy).map((p) => p.name)]);
-  const self = [], others = [];
+  const self = [],
+    others = [];
   for (const p of config.proxies) {
-    if (p['dialer-proxy'] || ['direct', 'reject', 'reject-drop', 'pass'].includes(String(p.type).toLowerCase())) continue;
+    if (p['dialer-proxy'] || ['direct', 'reject', 'reject-drop', 'pass'].includes(String(p.type).toLowerCase()))
+      continue;
     if (marked.has(p.name) || isSelfHostedProxy(p)) self.push(p);
     else others.push(p.name);
   }
@@ -2881,7 +2890,8 @@ function applyChain(config, filtered, customNames) {
   const copies = [];
   for (const p of self) {
     const base = `${p.name} · 链式`;
-    let name = base, i = 2;
+    let name = base,
+      i = 2;
     while (used.has(name)) name = `${base} ${i++}`;
     used.add(name);
     config.proxies.push({ ...p, name, 'dialer-proxy': chainFrontGroupName });
@@ -2891,8 +2901,11 @@ function applyChain(config, filtered, customNames) {
     }
   }
   const front = {
-    ...selectBaseOption, name: chainFrontGroupName, icon: `${iconBaseUrl}Proxy.svg`,
-    proxies: [...others, ...self.map((p) => p.name)], ...(use.length ? { use } : {}),
+    ...selectBaseOption,
+    name: chainFrontGroupName,
+    icon: `${iconBaseUrl}Proxy.svg`,
+    proxies: [...others, ...self.map((p) => p.name)],
+    ...(use.length ? { use } : {}),
   };
   const exit = find('自建节点') || { ...selectBaseOption, name: '自建节点', icon: `${iconBaseUrl}Server.svg` };
   exit.proxies = copies;

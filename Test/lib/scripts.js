@@ -81,7 +81,10 @@ const SCRIPTS = [
 const NODE_TEST_SCRIPTS = SCRIPTS.filter((s) => s.suites.includes('node'));
 
 /** 脚本文件路径列表（供兼容性检查模块使用，覆盖全部脚本） */
-SCRIPTS.push({file: 'Script/chainScript.js', suites: ['quickjs']}, {file: 'Script/chainScriptLite.js', suites: ['quickjs']});
+SCRIPTS.push(
+  { file: 'Script/chainScript.js', suites: ['quickjs'] },
+  { file: 'Script/chainScriptLite.js', suites: ['quickjs'] },
+);
 const SCRIPT_FILES = SCRIPTS.map((s) => s.file);
 
 module.exports = { SCRIPTS, NODE_TEST_SCRIPTS, SCRIPT_FILES };
