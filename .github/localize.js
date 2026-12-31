@@ -42,7 +42,7 @@ const noExitGuard = 'if (!customProxyConfigs.length) ruleOptionsEnable.链式代
 function ordinary(src) {
   const marker = 'const customProxyConfigs = [];';
   return swap(src, marker, marker + '\n' + noExitGuard)
-    .replace(/^  (自动选择|生成节点自动选择组|链式代理): false/gm, '  $1: true')
+    .replace(/^  (链式代理): false/gm, '  $1: true')
     .replace('；启用“链式代理”时必填', '；填入后默认使用链式代理');
 }
 
@@ -50,7 +50,7 @@ for (const suffix of ['', 'Lite']) {
   for (const kernel of ['mihomo', 'concord']) {
     const file = `Script/${kernel}Script${suffix}.js`;
     let src = local(read(file)).replace(
-      /^  (自动选择|智能选择|生成节点自动选择组|生成节点智能选择组|负载均衡|AdBlock): true/gm,
+      /^  (智能选择|生成节点智能选择组|负载均衡|AdBlock): true/gm,
       '  $1: false',
     );
     src = src.replace(
@@ -66,6 +66,7 @@ for (const suffix of ['', 'Lite']) {
       .replace(noExitGuard + '\n', '')
       .replace(/^  链式代理: true/m, '  链式代理: false')
       .replace('；填入后默认使用链式代理', '；启用“链式代理”时必填');
+    src = src.replace(/^  (自动选择|生成节点自动选择组): false/gm, '  $1: true');
     const normal = ordinary(src);
     write(file, normal);
     if (suffix) write('Script/Script.js', normal);
