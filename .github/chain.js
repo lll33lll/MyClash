@@ -1,4 +1,4 @@
-// 独立版：原节点保持一跳；只有副本使用前置节点。此函数由 localize.js 嵌入两个脚本。
+// 独立版：原节点保持一跳；只有副本使用「中转」组。此函数由 localize.js 嵌入两个脚本。
 function applyChain(config, filtered, customNames) {
   const groups = config['proxy-groups'];
   const find = (name) => groups.find((g) => g.name === name);
@@ -72,7 +72,7 @@ function applyChain(config, filtered, customNames) {
     proxies: [...others, ...self.map((p) => p.name)],
     ...(use.length ? { use } : {}),
   };
-  const exit = find('落地节点') || { ...selectBaseOption, name: '落地节点', icon: `${iconBaseUrl}Server.svg` };
+  const exit = find('落地') || { ...selectBaseOption, name: '落地', icon: `${iconBaseUrl}Server.svg` };
   exit.proxies = copies;
   if (groups.includes(exit)) groups.splice(groups.indexOf(exit), 1);
   const anchor = find('手动选择') || find('默认代理');
