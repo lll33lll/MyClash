@@ -173,7 +173,7 @@ for (const title of ['配置自定义节点 → 自建节点组', '未启用链�
   );
 }
 // 旧版 Emby 的外部 URL 与 Bettbox 内置路径不同，逐一核对两者。
-const urlCheck = '        provider.url.endsWith(`/${bundlePath.slice(\'geo/\'.length)}`),';
+const urlCheck = "        provider.url.endsWith(`/${bundlePath.slice('geo/'.length)}`),";
 if (!cases.includes('const externalEmby =')) {
   const at = cases.indexOf(urlCheck);
   const before = cases.lastIndexOf('      h.assert(', at);
