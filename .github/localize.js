@@ -27,11 +27,15 @@ for (const file of [
   }
   if (file === 'README.md' && !text.includes('普通版默认开启自动选择')) {
     const heading = '#### mihomo 脚本';
-    text = swap(text, heading, heading + '\n\n普通版默认开启自动选择、节点自动选择组和链式代理，关闭广告拦截。未填 \x60customProxyConfigs\x60 时仍为单跳；填入自定义节点后，使用「链式中转」和「链式落地」。');
+    text = swap(
+      text,
+      heading,
+      heading +
+        '\n\n普通版默认开启自动选择、节点自动选择组和链式代理，关闭广告拦截。未填 \x60customProxyConfigs\x60 时仍为单跳；填入自定义节点后，使用「链式中转」和「链式落地」。',
+    );
   }
   write(file, local(text));
 }
-
 
 // 普通 mihomo 开启自动选择和链式代理，未填落地节点时不强制链式。
 const noExitGuard = 'if (!customProxyConfigs.length) ruleOptionsEnable.链式代理 = false;';
@@ -58,7 +62,8 @@ for (const suffix of ['', 'Lite']) {
       continue;
     }
     // 先还原共同模板，再分别生成普通版和独立版。
-    src = src.replace(noExitGuard + '\n', '')
+    src = src
+      .replace(noExitGuard + '\n', '')
       .replace(/^  链式代理: true/m, '  链式代理: false')
       .replace('；填入后默认使用链式代理', '；启用“链式代理”时必填');
     const normal = ordinary(src);
@@ -125,6 +130,11 @@ for (const title of ['配置自定义节点 → 自建节点组', '未启用链�
   const at = cases.indexOf(`h.test('${title}`);
   if (at < 0) continue;
   const block = cases.slice(at, cases.indexOf('h.test(', at + 1));
-  cases = cases.replace(block, () => block.replace(/const out = (customApi.main\(.*\));/, 'const out = withOptions(customApi, { 链式代理: false }, () => $1);'));
+  cases = cases.replace(block, () =>
+    block.replace(
+      /const out = (customApi.main\(.*\));/,
+      'const out = withOptions(customApi, { 链式代理: false }, () => $1);',
+    ),
+  );
 }
 write(test, cases);
