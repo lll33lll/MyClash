@@ -1553,6 +1553,37 @@ function main(config) {
       const isSelf = isSelfHostedProxy(p) || customProxyNames.indexOf(p.name) !== -1;
       (isSelf ? selfNames : otherNames).push(p.name);
     }
+    // 额外订阅 → proxy-providers（不受自建节点识别影响：基础订阅里没有自建节点也能用）
+    const extraProviderNames = [];
+    for (const raw of extraSubscriptions || []) {
+      const item = typeof raw === 'string' ? { name: `额外订阅${extraProviderNames.length + 1}`, url: raw } : raw;
+      if (!item || !item.url) continue;
+      const itemUrl = String(item.url).trim();
+      if (!/^https?:\/\//i.test(itemUrl)) continue;
+      const pname = String(item.name || `额外订阅${extraProviderNames.length + 1}`);
+      newConfig['proxy-providers'] = newConfig['proxy-providers'] || {};
+      if (newConfig['proxy-providers'][pname]) continue;
+      newConfig['proxy-providers'][pname] = {
+        type: 'http',
+        url: itemUrl,
+        proxy: 'DIRECT',
+        interval: 86400,
+        path: `./providers/extra-sub-${extraProviderNames.length + 1}.yaml`,
+        header: { 'User-Agent': ['clash-verge/v1.0.0'] },
+      };
+      extraProviderNames.push(pname);
+    }
+    // 额外订阅的节点也放进「默认代理」「手动选择」组，可以直接选它们当出口（不链式）
+    if (extraProviderNames.length > 0) {
+      for (const g of newConfig['proxy-groups']) {
+        if (g.name !== '默认代理' && g.name !== '手动选择') continue;
+        const use = Array.isArray(g.use) ? g.use : [];
+        for (const n of extraProviderNames) {
+          if (use.indexOf(n) === -1) use.push(n);
+        }
+        g.use = use;
+      }
+    }
     if (selfNames.length > 0 && otherNames.length > 0) {
       // 自建节点各生成一份「· 链式」副本（带 dialer-proxy: 前置节点）放进「自建节点」组；
       // 原版自建节点（在手动选择/地区组里）不带 dialer-proxy，选中就是直连，不链式
@@ -1565,26 +1596,6 @@ function main(config) {
         newConfig.proxies.push({ ...p, name: chainedName, 'dialer-proxy': chainFrontGroupName });
         chainedNames.push(chainedName);
         chainedPairs.push({ orig: p.name, chained: chainedName });
-      }
-      // 额外订阅 → proxy-providers，节点作为「前置节点」组的候选
-      const extraProviderNames = [];
-      for (const raw of extraSubscriptions || []) {
-        const item = typeof raw === 'string' ? { name: `额外订阅${extraProviderNames.length + 1}`, url: raw } : raw;
-        if (!item || !item.url) continue;
-        const itemUrl = String(item.url).trim();
-        if (!/^https?:\/\//i.test(itemUrl)) continue;
-        const pname = String(item.name || `额外订阅${extraProviderNames.length + 1}`);
-        newConfig['proxy-providers'] = newConfig['proxy-providers'] || {};
-        if (newConfig['proxy-providers'][pname]) continue;
-        newConfig['proxy-providers'][pname] = {
-          type: 'http',
-          url: itemUrl,
-          proxy: 'DIRECT',
-          interval: 86400,
-          path: `./providers/extra-sub-${extraProviderNames.length + 1}.yaml`,
-          header: { 'User-Agent': ['clash-verge/v1.0.0'] },
-        };
-        extraProviderNames.push(pname);
       }
       if (!newConfig['proxy-groups'].some((g) => g.name === chainFrontGroupName)) {
         newConfig['proxy-groups'].push({
