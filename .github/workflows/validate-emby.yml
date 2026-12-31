@@ -1,0 +1,51 @@
+name: 适配 Emby 外部规则源校验
+on:
+  push:
+    branches: [restore-emby-rules]
+    paths: [.github/workflows/validate-emby.yml]
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const source = '.github/localize.js';
+          const test = 'Test/suites/integration.js';
+          const marker = 'write(test, cases);';
+          const patch = `// 旧版 Emby 的外部 URL 与 Bettbox 内置路径不同，逐一核对两者。
+          const urlCheck = '        provider.url.endsWith(\x60/\x24{bundlePath.slice(\\'geo/\\'.length)}\x60),';
+          if (!cases.includes('const externalEmby =')) {
+            const at = cases.indexOf(urlCheck);
+            const before = cases.lastIndexOf('      h.assert(', at);
+            if (at < 0 || before < 0) throw Error('请检查上游规则源测试结构');
+            const checks = \x60      const externalEmby = {
+                  emby: 'https://cdn.jsdmirror.com/gh/666OS/rules@release/mihomo/domain/Emby.mrs',
+                  emos: 'https://cdn.jsdmirror.com/gh/binaryu/emos-proxy-rule@main/rules/emos-mihomo.mrs',
+                }[name];
+                if (externalEmby) {
+                  h.assertEqual(provider.url, externalEmby, name + ' 外部规则地址');
+                  h.assertEqual(bundlePath, 'geo/geosite/category-emby.mrs', name + ' 内置 Emby 映射');
+                  h.assertEqual(provider.path, './ruleset/' + name + '.mrs', name + ' 独立缓存路径');
+                } else {\x60;
+            const end = cases.indexOf('      );', at);
+            if (end < 0) throw Error('规则源断言不完整');
+            const original = cases.slice(before, end + 8).replace(/^/gm, '  ');
+            cases = cases.slice(0, before) + checks + '\\n' + original + '\\n      }' + cases.slice(end + 8);
+          }
+          `;
+          const text=fs.readFileSync(source,'utf8');
+          if(!text.includes(marker)) throw Error('missing test output');
+          fs.writeFileSync(source,text.replace(marker,()=>patch+marker));
+          NODE
+          node .github/localize.js --ordinary-only
+          node --check Test/suites/integration.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .github/localize.js Test/suites/integration.js
+          git commit -m '校验 Emby 与 EMOS 的确切 URL、Bettbox 映射和独立缓存路径'
+          git push origin HEAD:restore-emby-rules
