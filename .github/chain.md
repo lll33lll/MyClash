@@ -23,7 +23,8 @@ https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/chainScriptLite.j
 | 链式代理 | 默认关，需手动开启并填节点 | 填入自定义节点后默认开启 | 识别到出口且有前置时生成副本 |
 | 开启链式但未手填节点 | 报错 | 自动单跳 | 可识别基础订阅中的自建节点 |
 | 自定义节点对象 | `customProxyConfigs` | `customProxyConfigs` | `customizeProxies` |
-| 分享链接 / 额外订阅 | 不支持 | 不支持 | 支持 |
+| 粘贴节点分享链接 | 不支持 | 支持 | 支持 |
+| 额外订阅 | 不支持 | 不支持 | 支持 |
 | 同一出口可选单跳和两跳 | 不生成副本 | 不生成副本 | 保留原版和 `· 链式` 副本 |
 
 **前置**是第一跳，**落地**是最终出口。普通版与独立版的组名不同，不要叠加使用。上表不改变静态 YAML 的设置。
@@ -37,7 +38,20 @@ https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/chainScriptLite.j
 
 ##### 普通版：机场中转到自建节点
 
-只用机场时不用改。要加落地节点，把 `const customProxyConfigs = [];` 替换为自己的节点对象。以下是 Trojan 示例，域名、端口、密码和证书域名都要按服务端填写：
+只用机场时不用改。添加落地节点有两种方式，同一节点选一种即可：
+
+**方式一：直接粘贴链接。** 在本地脚本中搜索 `const customizeLinks`，把完整的 `vless://`、`hysteria2://` 或 `trojan://` 节点链接粘在英文单引号中，每行一条。已预留四行，不用的留空。这里不填订阅地址。
+
+```js
+const customizeLinks = [
+  'trojan://REPLACE_ME@exit.example.com:443?sni=exit.example.com#HK-Exit',
+  '',
+  '',
+  '',
+];
+```
+
+**方式二：填写节点对象。** 把 `const customProxyConfigs = [];` 替换为自己的节点对象。以下是 Trojan 示例，域名、端口、密码和证书域名都要按服务端填写：
 
 ```js
 const customProxyConfigs = [
@@ -53,7 +67,7 @@ const customProxyConfigs = [
 ];
 ```
 
-在「链式中转」选机场节点 →「链式落地」选香港出口 →「默认代理」选「链式落地」。要保留自定义节点但不走中转，把脚本顶部的 `链式代理: true` 改成 `链式代理: false`。
+在「链式中转」选机场节点 →「链式落地」选刚添加的出口 →「默认代理」选「链式落地」。要保留自定义节点但不走中转，把脚本顶部的 `链式代理: true` 改成 `链式代理: false`。
 
 ##### 独立版：机场加第二个订阅
 

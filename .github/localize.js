@@ -31,7 +31,7 @@ for (const file of [
       text,
       heading,
       heading +
-        '\n\n普通版默认开启自动选择、节点自动选择组和链式代理，关闭广告拦截。未填 \x60customProxyConfigs\x60 时仍为单跳；填入自定义节点后，使用「链式中转」和「链式落地」。',
+        '\n\n普通版默认开启自动选择、节点自动选择组和链式代理，关闭广告拦截。可在 customizeLinks 预留的单引号中粘贴节点分享链接。未添加自定义节点时仍为单跳；填入自定义节点后，使用「链式中转」和「链式落地」。',
     );
   }
   write(file, local(text));
@@ -39,9 +39,25 @@ for (const file of [
 
 // 普通 mihomo 开启自动选择和链式代理，未填落地节点时不强制链式。
 const noExitGuard = 'if (!customProxyConfigs.length) ruleOptionsEnable.链式代理 = false;';
-function ordinary(src) {
+// 普通版复用独立版的分享链接解析器，不复制任何节点或额外订阅设置。
+function ordinary(src, suffix) {
   const marker = 'const customProxyConfigs = [];';
-  return swap(src, marker, marker + '\n' + noExitGuard)
+  const chain = read(`Script/chainScript${suffix}.js`);
+  const parser = chain.match(/^function parseShareLinks\(links\) \{[\s\S]*?^\}/m)?.[0];
+  if (!parser) throw Error('缺少分享链接解析器');
+  const links = `// BEGIN ordinary-links
+// 把节点分享链接粘在单引号内，每行一条，不用的留空。不是订阅地址。
+const customizeLinks = [
+  '', // 第 1 条（vless://、hysteria2:// 或 trojan://）
+  '', // 第 2 条
+  '', // 第 3 条
+  '', // 第 4 条
+];
+customProxyConfigs.push(...parseShareLinks(customizeLinks));
+
+${parser}
+// END ordinary-links`;
+  return swap(src, marker, [marker, links, noExitGuard].join('\n'))
     .replace(/^  (链式代理): false/gm, '  $1: true')
     .replace('；启用“链式代理”时必填', '；填入后默认使用链式代理');
 }
@@ -60,11 +76,12 @@ for (const suffix of ['', 'Lite']) {
     }
     // 先还原共同模板，再分别生成普通版和独立版。
     src = src
+      .replace(/\/\/ BEGIN ordinary-links[\s\S]*?\/\/ END ordinary-links\n/, '')
       .replace(noExitGuard + '\n', '')
       .replace(/^  链式代理: true/m, '  链式代理: false')
       .replace('；填入后默认使用链式代理', '；启用“链式代理”时必填');
     src = src.replace(/^  (自动选择|生成节点自动选择组): false/gm, '  $1: true');
-    const normal = ordinary(src);
+    const normal = ordinary(src, suffix);
     write(file, normal);
     if (suffix) write('Script/Script.js', normal);
     if (process.argv.includes('--ordinary-only')) continue;
