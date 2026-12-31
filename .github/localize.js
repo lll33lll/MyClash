@@ -49,10 +49,7 @@ function ordinary(src) {
 for (const suffix of ['', 'Lite']) {
   for (const kernel of ['mihomo', 'concord']) {
     const file = `Script/${kernel}Script${suffix}.js`;
-    let src = local(read(file)).replace(
-      /^  (智能选择|生成节点智能选择组|负载均衡|AdBlock): true/gm,
-      '  $1: false',
-    );
+    let src = local(read(file)).replace(/^  (智能选择|生成节点智能选择组|负载均衡|AdBlock): true/gm, '  $1: false');
     src = src.replace(
       'const selectBaseOption = {\n  ...groupBaseOption,',
       "const selectBaseOption = {\n  'empty-fallback': 'REJECT',",
