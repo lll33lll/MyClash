@@ -79,6 +79,8 @@ for (const suffix of ['', 'Lite']) {
     // 独立版仅生成链式副本，禁用上游替换原版节点的链式路径。
     src = src
       .replace(file, target)
+      .replaceAll("'自建节点'", "'落地节点'")
+      .replaceAll('“自建节点”', '“落地节点”')
       .replaceAll('customProxyConfigs', 'customizeProxies')
       .replace(/^  链式代理: false,.*\n/m, '')
       .replaceAll('ruleOptionsEnable.链式代理', 'false')

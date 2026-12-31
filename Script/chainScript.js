@@ -1313,7 +1313,7 @@ function buildNodeGroups(filteredProxies, customProxies) {
 
 /**
  * 处理自定义节点：校验并标准化名称（缺少有效 name 时抛错）、与已有节点重名时添加“自建-”前缀、内部去重，
- * 并构建自定义节点组（启用“链式代理”时名为“链式落地”，否则为“自建节点”）。
+ * 并构建自定义节点组（启用“链式代理”时名为“链式落地”，否则为“落地节点”）。
  * 自定义节点不参与订阅节点过滤，也不参与 hosts 改写及 DNS 域名处理。
  * 未启用“链式代理”时移除自定义节点的 dialer-proxy 参数（启用时统一指向“链式中转”）。
  *
@@ -1363,7 +1363,7 @@ function buildCustomGroup(filteredProxies, customProxyList = customizeProxies) {
 
   const customNodeGroup = {
     ...selectBaseOption,
-    name: chainEnabled ? '链式落地' : '自建节点',
+    name: chainEnabled ? '链式落地' : '落地节点',
     proxies: customProxyNames,
     icon: `${iconBaseUrl}Server.svg`,
   };
@@ -2907,7 +2907,7 @@ function applyChain(config, filtered, customNames) {
     proxies: [...others, ...self.map((p) => p.name)],
     ...(use.length ? { use } : {}),
   };
-  const exit = find('自建节点') || { ...selectBaseOption, name: '自建节点', icon: `${iconBaseUrl}Server.svg` };
+  const exit = find('落地节点') || { ...selectBaseOption, name: '落地节点', icon: `${iconBaseUrl}Server.svg` };
   exit.proxies = copies;
   if (groups.includes(exit)) groups.splice(groups.indexOf(exit), 1);
   const anchor = find('手动选择') || find('默认代理');

@@ -72,7 +72,7 @@ function applyChain(config, filtered, customNames) {
     proxies: [...others, ...self.map((p) => p.name)],
     ...(use.length ? { use } : {}),
   };
-  const exit = find('自建节点') || { ...selectBaseOption, name: '自建节点', icon: `${iconBaseUrl}Server.svg` };
+  const exit = find('落地节点') || { ...selectBaseOption, name: '落地节点', icon: `${iconBaseUrl}Server.svg` };
   exit.proxies = copies;
   if (groups.includes(exit)) groups.splice(groups.indexOf(exit), 1);
   const anchor = find('手动选择') || find('默认代理');
