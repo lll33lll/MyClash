@@ -19,7 +19,7 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const ruleOptionsEnable = {
   // 基础策略组
   手动选择: true, // 是否启用手动选择策略组
-  自动选择: false, // 是否启用自动选择策略组
+  自动选择: true, // 是否启用自动选择策略组
 
   // 以下为分流策略配置
   FCM: true, // Google FCM 服务
@@ -67,7 +67,7 @@ const ruleOptionsEnable = {
 
   // 以下为非分流策略配置
   极简国内外分流模式: false, // 是否启用极简国内外分流模式
-  生成节点自动选择组: false, // 是否为各节点策略组生成“名称-自动选择”组
+  生成节点自动选择组: true, // 是否为各节点策略组生成“名称-自动选择”组
   隐藏节点手动选择组: false, // 是否隐藏各节点策略组的手动选择组及“直连”组
   分流组添加所有节点: false, // 是否为各分流组添加全部节点（拒绝类分流组除外）
   过滤低倍率节点: false, // 是否过滤低倍率节点
@@ -76,7 +76,7 @@ const ruleOptionsEnable = {
   屏蔽代理QUIC流量: false, // 是否屏蔽非国内目标的 QUIC 流量
   代理IPV4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
   代理IPV6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“代理IPV4优先”同时开启时不生效）
-  链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
+  链式代理: true, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
 };
 
 // 定义前置规则
@@ -95,7 +95,7 @@ const prefixRules = [
   'RULE-SET,microsoft_cn,直连',
 ];
 
-// 此处添加自定义节点，填入下方[]内（可选，留空则不生成自定义节点组；启用“链式代理”时必填）
+// 此处添加自定义节点，填入下方[]内（可选，留空则不生成自定义节点组；填入后默认使用链式代理）
 // 自定义节点不参与节点过滤、hosts 改写及 DNS 域名处理；与已有节点（标准化后）重名时自动添加“自建-”前缀
 // 示例：
 // const customProxyConfigs = [
@@ -117,6 +117,7 @@ const prefixRules = [
 //   },
 // ];
 const customProxyConfigs = [];
+if (!customProxyConfigs.length) ruleOptionsEnable.链式代理 = false;
 
 // 链式代理启用时，自定义节点的 dialer-proxy 引用目标
 const dialerProxyName = '链式中转';
