@@ -19,7 +19,7 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const ruleOptionsEnable = {
   // 基础策略组
   手动选择: true, // 是否启用手动选择策略组
-  自动选择: false, // 是否启用自动选择策略组
+  自动选择: true, // 是否启用自动选择策略组
 
   // 以下为分流策略配置
   Google: true, // Google服务
@@ -40,7 +40,7 @@ const ruleOptionsEnable = {
 
   // 以下为非分流策略配置
   极简国内外分流模式: false, // 是否启用极简国内外分流模式
-  生成节点自动选择组: false, // 是否为各节点策略组生成“名称-自动选择”组
+  生成节点自动选择组: true, // 是否为各节点策略组生成“名称-自动选择”组
   隐藏节点手动选择组: false, // 是否隐藏各节点策略组的手动选择组及“直连”组
   分流组添加所有节点: false, // 是否为各分流组添加全部节点（拒绝类分流组除外）
   过滤低倍率节点: false, // 是否过滤低倍率节点
