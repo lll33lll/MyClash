@@ -85,6 +85,12 @@ for (const suffix of ['', 'Lite']) {
       write(file, src);
       continue;
     }
+    // mihomo 全量版沿用 1d5526a 的 Emby 双规则源、域名与进程匹配。
+    if (!suffix) {
+      const blocks = src.match(/^    name: 'Emby',\n[\s\S]*?^  \},/gm);
+      if (blocks?.length !== 1) throw Error('请检查上游 Emby 分组结构');
+      src = swap(src, blocks[0], read('.github/emby-legacy.txt').trimEnd());
+    }
     // 先还原共同模板，再分别生成普通版和独立版。
     src = src
       .replace(/\/\/ BEGIN ordinary-links[\s\S]*?\/\/ END ordinary-links\n/, '')
