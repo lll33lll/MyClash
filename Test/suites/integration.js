@@ -100,10 +100,20 @@ function verifyOutputInvariants(h, api, out, label) {
         bundlePath.startsWith(`geo/${behaviorDir}/`),
         `${label}｜规则集「${name}」path-in-bundle「${bundlePath}」与 behavior「${provider.behavior}」不匹配`,
       );
-      h.assert(
-        provider.url.endsWith(`/${bundlePath.slice('geo/'.length)}`),
-        `${label}｜规则集「${name}」url「${provider.url}」与 path-in-bundle「${bundlePath}」不对应`,
-      );
+      const externalEmby = {
+        emby: 'https://cdn.jsdmirror.com/gh/666OS/rules@release/mihomo/domain/Emby.mrs',
+        emos: 'https://cdn.jsdmirror.com/gh/binaryu/emos-proxy-rule@main/rules/emos-mihomo.mrs',
+      }[name];
+      if (externalEmby) {
+        h.assertEqual(provider.url, externalEmby, name + ' 外部规则地址');
+        h.assertEqual(bundlePath, 'geo/geosite/category-emby.mrs', name + ' 内置 Emby 映射');
+        h.assertEqual(provider.path, './ruleset/' + name + '.mrs', name + ' 独立缓存路径');
+      } else {
+        h.assert(
+          provider.url.endsWith(`/${bundlePath.slice('geo/'.length)}`),
+          `${label}｜规则集「${name}」url「${provider.url}」与 path-in-bundle「${bundlePath}」不对应`,
+        );
+      }
     } else {
       h.assert(!('path-in-bundle' in provider), `${label}｜规则集「${name}」不应包含 path-in-bundle`);
     }
