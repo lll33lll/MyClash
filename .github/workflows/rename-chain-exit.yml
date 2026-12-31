@@ -1,0 +1,31 @@
+name: 更新链式出口组名称
+on:
+  push:
+    branches: [chain-exit-rename]
+    paths: [.github/workflows/rename-chain-exit.yml]
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          sed -i "s/'自建节点'/'落地节点'/g;s/“自建节点”/“落地节点”/g" Script/chainScript{,Lite}.js .github/chain.js
+          sed -i 's/「自建节点」/「落地节点」/g' README.md .github/chain.md
+          node <<'NODE'
+          const fs = require('fs');
+          const file = '.github/localize.js';
+          const marker = "      .replace(file, target)";
+          const source = fs.readFileSync(file, 'utf8');
+          if (source.split(marker).length !== 2) throw Error('unexpected template');
+          fs.writeFileSync(file, source.replace(marker, marker + `
+                .replaceAll("'自建节点'", "'落地节点'")
+                .replaceAll('“自建节点”', '“落地节点”')`));
+          NODE
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Script/chainScript{,Lite}.js .github/chain.{js,md} .github/localize.js README.md
+          git commit -m '独立链式版：自建节点组改名为落地节点，同步文档与生成模板'
+          git push origin HEAD:chain-exit-rename
