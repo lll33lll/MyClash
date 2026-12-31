@@ -97,7 +97,7 @@ const selfNodeNameRegex = /自建/;
 const selfNodeServers = [];
 // 手动点名：把订阅里的节点名（标准化后）写进这个数组，也当成自建节点
 const selfNodeNames = [];
-const chainFrontGroupName = '前置节点';
+const chainFrontGroupName = '中转';
 
 // 自动识别（按协议特征）：用在 edt-multi 这类订阅上没问题；用在普通机场订阅时，
 // 机场自己的 reality / VLESS encryption / hysteria2 节点也会被认成自建节点，
@@ -124,7 +124,7 @@ const customizeLinks = [
   '', // ← 把节点链接粘在这对引号里（例如 vless://uuid@host:443?...）
 ];
 
-// 额外订阅（比如机场订阅）：通过 proxy-providers 拉取，节点自动加入「前置节点」组当链式前置
+// 额外订阅（比如机场订阅）：通过 proxy-providers 拉取，节点自动加入「中转」组当链式前置
 // 直接把订阅链接粘到下面引号里面就行（引号已经加好）；想带名字可以用 { name: '机场', url: '...' }
 const extraSubscriptions = [
   '', // ← 把机场订阅链接粘在这对引号里
@@ -888,7 +888,7 @@ function buildNodeGroups(filteredProxies, customProxies) {
 
 /**
  * 处理自定义节点：校验并标准化名称（缺少有效 name 时抛错）、与已有节点重名时添加“自建-”前缀、内部去重，
- * 并构建自定义节点组（启用“链式代理”时名为“链式落地”，否则为“落地节点”）。
+ * 并构建自定义节点组（启用“链式代理”时名为“链式落地”，否则为“落地”）。
  * 自定义节点不参与订阅节点过滤，也不参与 hosts 改写及 DNS 域名处理。
  * 未启用“链式代理”时移除自定义节点的 dialer-proxy 参数（启用时统一指向“链式中转”）。
  *
@@ -938,7 +938,7 @@ function buildCustomGroup(filteredProxies, customProxyList = customizeProxies) {
 
   const customNodeGroup = {
     ...selectBaseOption,
-    name: chainEnabled ? '链式落地' : '落地节点',
+    name: chainEnabled ? '链式落地' : '落地',
     proxies: customProxyNames,
     icon: `${iconBaseUrl}Server.svg`,
   };
@@ -2400,7 +2400,7 @@ function main(config) {
   return newConfig;
 }
 
-// 独立版：原节点保持一跳；只有副本使用前置节点。此函数由 localize.js 嵌入两个脚本。
+// 独立版：原节点保持一跳；只有副本使用「中转」组。此函数由 localize.js 嵌入两个脚本。
 function applyChain(config, filtered, customNames) {
   const groups = config['proxy-groups'];
   const find = (name) => groups.find((g) => g.name === name);
@@ -2474,7 +2474,7 @@ function applyChain(config, filtered, customNames) {
     proxies: [...others, ...self.map((p) => p.name)],
     ...(use.length ? { use } : {}),
   };
-  const exit = find('落地节点') || { ...selectBaseOption, name: '落地节点', icon: `${iconBaseUrl}Server.svg` };
+  const exit = find('落地') || { ...selectBaseOption, name: '落地', icon: `${iconBaseUrl}Server.svg` };
   exit.proxies = copies;
   if (groups.includes(exit)) groups.splice(groups.indexOf(exit), 1);
   const anchor = find('手动选择') || find('默认代理');
