@@ -1,0 +1,43 @@
+name: oneshot extra hosts
+on:
+  push:
+    branches: [extra-hosts]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: extra-hosts
+          fetch-depth: 0
+      - name: Apply patch
+        run: python3 eh_tmp.py
+      - name: Smoke test
+        run: |
+          node <<'EOF'
+          const fs = require('fs');
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            const src = fs.readFileSync(f, 'utf8');
+            const cfg = {
+              proxies: [
+                { name: '香港 01', type: 'ss', server: '9.9.9.9', port: 443, cipher: 'aes-128-gcm', password: 'x' },
+                { name: '自建-HY2', type: 'hysteria2', server: '8.8.8.8', port: 443, password: 'p', sni: 'a.com' },
+              ],
+            };
+            const out = new Function('config', src + '\nreturn main(config);')(cfg);
+            const h = out.hosts;
+            if (h['linode-gz.linkcubecloud.dev'] !== 'linode-gz.linkcube-cloud.dev') throw new Error(f + ' hosts 缺 linkcube 映射');
+            if (h['doh.pub'] === undefined) throw new Error(f + ' 原有 hosts 被破坏');
+            console.log('smoke ok', f, Object.keys(h).length);
+          }
+          EOF
+      - name: Commit and push
+        run: |
+          rm -f eh_tmp.py .github/workflows/oneshot-extra-hosts.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: 新增 extraHosts（LinkCube 节点域名 hosts 映射），解决额外订阅节点延迟高"
+          git push origin HEAD:extra-hosts
