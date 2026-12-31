@@ -40,7 +40,18 @@ for (const file of [
 // 普通 mihomo 开启自动选择和链式代理，未填落地节点时不强制链式。
 const noExitGuard = 'if (!customProxyConfigs.length) ruleOptionsEnable.链式代理 = false;';
 // 普通版复用独立版的分享链接解析器，不复制任何节点或额外订阅设置。
+// 普通版只调整策略组展示顺序，保留组内选项和默认路由。
+const ordinaryOrder = `  if (chainGroup && customNodeGroup) {
+    const manual = proxyGroups.findIndex((g) => g.name === '手动选择');
+    const anchor = manual >= 0 ? manual : proxyGroups.findIndex((g) => g.name === '默认代理');
+    proxyGroups.splice(proxyGroups.indexOf(chainGroup), 1);
+    proxyGroups.splice(proxyGroups.indexOf(customNodeGroup), 1);
+    proxyGroups.splice(anchor + 1, 0, chainGroup, customNodeGroup);
+  }
+`;
 function ordinary(src, suffix) {
+  const validate = '  validateUniqueNames(proxies, proxyGroups);';
+  src = swap(src, validate, ordinaryOrder + validate);
   const marker = 'const customProxyConfigs = [];';
   const chain = read(`Script/chainScript${suffix}.js`);
   const parser = chain.match(/^function parseShareLinks\(links\) \{[\s\S]*?^\}/m)?.[0];
@@ -77,6 +88,7 @@ for (const suffix of ['', 'Lite']) {
     // 先还原共同模板，再分别生成普通版和独立版。
     src = src
       .replace(/\/\/ BEGIN ordinary-links[\s\S]*?\/\/ END ordinary-links\n/, '')
+      .replace(ordinaryOrder, '')
       .replace(noExitGuard + '\n', '')
       .replace(/^  链式代理: true/m, '  链式代理: false')
       .replace('；填入后默认使用链式代理', '；启用“链式代理”时必填');
