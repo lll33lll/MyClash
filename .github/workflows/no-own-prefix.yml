@@ -1,0 +1,59 @@
+name: 取消自建前缀
+on:
+  push:
+    branches: [no-own-prefix-0102]
+    paths: [.github/workflows/no-own-prefix.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const blockStart = '  // customizeLinks 里粘贴的节点统一加「自建-」前缀，避免有的加有的不加';
+          const block = [
+            blockStart,
+            '  const shareLinkProxies = parseShareLinks(customizeLinks).map((p) => {',
+            "    if (String(p.name).includes('自建-')) return p;",
+            '    const renamed = normalizeProxyName({ ...p, name: `自建-${p.name}` });',
+            "    return { ...renamed, name: renamed.name.replace('自建- ', '自建-') };",
+            '  });',
+          ];
+          const ifBlock = [
+            '      if (name.includes(customPrefix)) {',
+            '        name = `${name} ${dupIndex++}`;',
+            '        continue;',
+            '      }',
+          ];
+          const oldAssign = '      name = normalizeProxyName({ name: `${customPrefix}${name}` }).name.replace(`${customPrefix} `, customPrefix);';
+          const newAssign = '      name = `${name} ${dupIndex++}`;';
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            let lines = fs.readFileSync(f, 'utf8').split('\n');
+            const bi = lines.indexOf(blockStart);
+            if (bi < 0) throw Error('block ' + f);
+            for (let n = 0; n < block.length; n++) if (lines[bi + n] !== block[n]) throw Error('block mismatch ' + f + ' ' + n);
+            lines.splice(bi, block.length);
+            const si = lines.indexOf('    ...shareLinkProxies,');
+            if (si < 0) throw Error('shareLinkProxies ' + f);
+            lines.splice(si, 1, '    ...parseShareLinks(customizeLinks),');
+            const ii = lines.indexOf(ifBlock[0]);
+            if (ii < 0) throw Error('ifBlock ' + f);
+            for (let n = 0; n < ifBlock.length; n++) if (lines[ii + n] !== ifBlock[n]) throw Error('ifBlock mismatch ' + f);
+            lines.splice(ii, ifBlock.length);
+            const ai = lines.indexOf(oldAssign);
+            if (ai < 0) throw Error('assign ' + f);
+            lines.splice(ai, 1, newAssign);
+            fs.writeFileSync(f, lines.join('\n'));
+          }
+          NODE
+          node --check Script/chainScript.js
+          node --check Script/chainScriptLite.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '链式脚本：去掉 customizeLinks 的自建前缀，重名只追加序号'
+          git push origin HEAD:no-own-prefix-0102
