@@ -2056,7 +2056,6 @@ function buildDnsAndHostsConfig(config, filteredProxies, ruleSetDnsPolicy) {
     }),
     nameserver: foreignDns,
     'nameserver-policy': {
-      '*': 'system',
       'rule-set:private': 'system',
       ...ruleSetDnsPolicy,
       'rule-set:cn': chinaDns,
