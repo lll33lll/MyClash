@@ -1,0 +1,25 @@
+name: 恢复 DoH 默认 DNS
+on:
+  push:
+    branches: [dns-doh-restore-0101]
+    paths: [.github/workflows/dns-doh-restore.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          echo 'Y29uc3QgZnMgPSByZXF1aXJlKCdub2RlOmZzJyk7CmNvbnN0IHAgPSAnLmdpdGh1Yi9sb2NhbGl6ZS5qcyc7CmxldCBjb2RlID0gZnMucmVhZEZpbGVTeW5jKHAsICd1dGY4Jyk7CmNvbnN0IGFuY2hvciA9ICIgICAgaWYgKGtlcm5lbCAhPT0gJ21paG9tbycpIHsiOwppZiAoY29kZS5zcGxpdChhbmNob3IpLmxlbmd0aCAhPT0gMikgdGhyb3cgRXJyb3IoJ+mUmueCueS4jeWUr+S4gCcpOwpjb25zdCBwYXRjaCA9IGAgICAgLy8g5LiK5ri45oqK6LWw5Luj55CG55qEIEROUyDku44gRG9IIOaNouaIkOS6hiBVRFAg55qEIDEuMS4xLjHvvIjku6PnkIYgVURQIOS4jemAmuS8miA1IOenkui2heaXtu+8ie+8jOaUueWbnuWQjOatpeWJjeeahCBEb0jjgIIKICAgIHNyYyA9IHNyYwogICAgICAucmVwbGFjZSgKICAgICAgICAiY29uc3QgZm9yZWlnbkRucyA9IFsnMS4xLjEuMSPpu5jorqTku6PnkIYnLCAnaHR0cHM6Ly9kbnMuZ29vZ2xlL2Rucy1xdWVyeSPpu5jorqTku6PnkIYnXTsiLAogICAgICAgICJjb25zdCBmb3JlaWduRG5zID0gWydodHRwczovL2Nsb3VkZmxhcmUtZG5zLmNvbS9kbnMtcXVlcnkj6buY6K6k5Luj55CGJywgJ2h0dHBzOi8vZG5zLmdvb2dsZS9kbnMtcXVlcnkj6buY6K6k5Luj55CGJ107IiwKICAgICAgKQogICAgICAucmVwbGFjZSgKICAgICAgICAiICAgICdkbnMuZ29vZ2xlJzogWyc4LjguOC44JywgJzguOC40LjQnXSwiLAogICAgICAgICIgICAgJ2Nsb3VkZmxhcmUtZG5zLmNvbSc6IFsnMS4xLjEuMScsICcxLjAuMC4xJ10sXFxuICAgICdkbnMuZ29vZ2xlJzogWyc4LjguOC44JywgJzguOC40LjQnXSwiLAogICAgICApOwpgOwpjb2RlID0gY29kZS5yZXBsYWNlKGFuY2hvciwgKCkgPT4gcGF0Y2ggKyBhbmNob3IpOwpjb25zdCB0dyA9ICd3cml0ZSh0ZXN0LCBjYXNlcyk7JzsKaWYgKGNvZGUuc3BsaXQodHcpLmxlbmd0aCAhPT0gMikgdGhyb3cgRXJyb3IoJ+a1i+ivlemUmueCueS4jeWUr+S4gCcpOwpjb2RlID0gY29kZS5yZXBsYWNlKHR3LCAoKSA9PiBgY2FzZXMgPSBjYXNlcy5yZXBsYWNlKCJbXGAxLjEuMS4xI1wke2dyb3VwTmFtZX1cYCwgXGBodHRwczovL2Rucy5nb29nbGUvZG5zLXF1ZXJ5I1wke2dyb3VwTmFtZX1cYF0iLCAiW1xgaHR0cHM6Ly9jbG91ZGZsYXJlLWRucy5jb20vZG5zLXF1ZXJ5I1wke2dyb3VwTmFtZX1cYCwgXGBodHRwczovL2Rucy5nb29nbGUvZG5zLXF1ZXJ5I1wke2dyb3VwTmFtZX1cYF0iKTtcbmAgKyB0dyk7CmZzLndyaXRlRmlsZVN5bmMocCwgY29kZSk7Cg==' | base64 -d > .github/dns-patch.js
+          node .github/dns-patch.js
+          node --check .github/localize.js
+          node .github/localize.js
+          grep -q "https://cloudflare-dns.com/dns-query#默认代理" Script/mihomoScript.js
+          grep -q "'cloudflare-dns.com': \['1.1.1.1', '1.0.0.1'\]" Script/mihomoScript.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '恢复同步前走代理的 DoH 默认 DNS（cloudflare + google），补回 cloudflare-dns hosts'
+          git push origin HEAD:dns-doh-restore-0101
