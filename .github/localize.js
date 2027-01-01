@@ -87,8 +87,14 @@ for (const suffix of ['', 'Lite']) {
     }
     // 国内镜像与 TUN 拥塞算法沿用同步前设置（jsdelivr 在国内不稳，bbr3 为新参数）。
     src = src
-      .replace(/^const iconBaseUrl = 'https:\/\/fastly\.jsdelivr\.net\/gh\//m, "const iconBaseUrl = 'https://cdn.jsdmirror.com/gh/")
-      .replace(/^const ruleSetBaseUrl = 'https:\/\/fastly\.jsdelivr\.net\/gh\//m, "const ruleSetBaseUrl = 'https://cdn.jsdmirror.com/gh/")
+      .replace(
+        /^const iconBaseUrl = 'https:\/\/fastly\.jsdelivr\.net\/gh\//m,
+        "const iconBaseUrl = 'https://cdn.jsdmirror.com/gh/",
+      )
+      .replace(
+        /^const ruleSetBaseUrl = 'https:\/\/fastly\.jsdelivr\.net\/gh\//m,
+        "const ruleSetBaseUrl = 'https://cdn.jsdmirror.com/gh/",
+      )
       .replace(/^\s*'congestion-controller': 'bbr3',\n/m, '');
     // mihomo 全量版沿用 1d5526a 的 Emby 双规则源、域名与进程匹配。
     if (!suffix) {
