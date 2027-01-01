@@ -1795,7 +1795,10 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);
+  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [
+    ...customizeProxies,
+    ...parseShareLinks(customizeLinks),
+  ]);
 
   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
 

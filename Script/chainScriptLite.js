@@ -1667,10 +1667,7 @@ function main(config) {
   // 把「前置节点」「自建节点」挪到「手动选择」组下面
   {
     const groups = newConfig['proxy-groups'];
-    const moved = [
-      ...groups.filter((g) => g.name === chainFrontGroupName),
-      ...groups.filter((g) => g.name === '落地'),
-    ];
+    const moved = [...groups.filter((g) => g.name === chainFrontGroupName), ...groups.filter((g) => g.name === '落地')];
     if (moved.length > 0 && groups.some((g) => g.name === '手动选择')) {
       const rest = groups.filter((g) => g.name !== '落地' && g.name !== chainFrontGroupName);
       const at = rest.findIndex((g) => g.name === '手动选择');
