@@ -248,6 +248,7 @@ function parseShareLinks(links) {
   return result;
 }
 
+
 // 上游兼容常量，独立版实际使用 chainFrontGroupName
 const dialerProxyName = '链式中转';
 
@@ -289,10 +290,10 @@ const directProxyConfigs = [
 ];
 
 // 图标 URL 公共前缀
-const iconBaseUrl = 'https://fastly.jsdelivr.net/gh/AIsouler/MyClash@main/Icons/svg/';
+const iconBaseUrl = 'https://cdn.jsdmirror.com/gh/AIsouler/MyClash@main/Icons/svg/';
 
 // 规则集 URL 公共前缀
-const ruleSetBaseUrl = 'https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/';
+const ruleSetBaseUrl = 'https://cdn.jsdmirror.com/gh/appshubcc/bett-rules@meta/geo/';
 
 // 定义节点策略组（地区 / 倍率 / 家宽）
 const lowRateGroupName = '低倍率节点';
@@ -2302,10 +2303,7 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [
-    ...customizeProxies,
-    ...parseShareLinks(customizeLinks),
-  ]);
+  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);
 
   const generatedNodeGroups = ruleOptionsEnable.极简国内外分流模式
     ? []
@@ -2377,7 +2375,6 @@ function main(config) {
     'strict-route': true,
     'auto-redirect': true,
     'auto-detect-interface': true,
-    'congestion-controller': 'bbr3',
     'dns-hijack': ['any:53', 'tcp://any:53'],
   };
 
@@ -2390,6 +2387,7 @@ function main(config) {
     directGroup,
     ...generatedNodeGroups,
   ];
+
 
   newConfig['proxies'] = proxies;
   newConfig['proxy-groups'] = proxyGroups;
