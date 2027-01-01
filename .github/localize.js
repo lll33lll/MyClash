@@ -83,6 +83,16 @@ for (const suffix of ['', 'Lite']) {
     );
     // 上游新增的 nameserver-policy 通配 system，在手机上系统 DNS 不可用会 5 秒超时，移除后恢复同步前行为。
     src = src.replace(/^\s*'\*': 'system',\n/m, '');
+    // 上游把走代理的 DNS 从 DoH 换成了 UDP 的 1.1.1.1（代理 UDP 不通会 5 秒超时），改回同步前的 DoH。
+    src = src
+      .replace(
+        "const foreignDns = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];",
+        "const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];",
+      )
+      .replace(
+        "    'dns.google': ['8.8.8.8', '8.8.4.4'],",
+        "    'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],\n    'dns.google': ['8.8.8.8', '8.8.4.4'],",
+      );
     if (kernel !== 'mihomo') {
       write(file, src);
       continue;
@@ -206,4 +216,5 @@ if (!cases.includes('const externalEmby =')) {
   cases = cases.slice(0, before) + checks + '\n' + original + '\n      }' + cases.slice(end + 8);
 }
 cases = cases.replace("['*', 'rule-set:private', 'rule-set:cn']", "['rule-set:private', 'rule-set:cn']");
+cases = cases.replace("[`1.1.1.1#${groupName}`, `https://dns.google/dns-query#${groupName}`]", "[`https://cloudflare-dns.com/dns-query#${groupName}`, `https://dns.google/dns-query#${groupName}`]");
 write(test, cases);

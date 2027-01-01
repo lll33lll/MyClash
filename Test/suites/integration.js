@@ -878,7 +878,7 @@ function runIntegrationTests(h, api, fx, loadScript, script) {
       const key = `rule-set:${providerName}`;
       h.assertDeep(
         policy[key],
-        [`1.1.1.1#${groupName}`, `https://dns.google/dns-query#${groupName}`],
+        [`https://cloudflare-dns.com/dns-query#${groupName}`, `https://dns.google/dns-query#${groupName}`],
         `${key} 应使用对应分流组代理解析`,
       );
       h.assert(keys.indexOf(key) < cnIndex, `${key} 应位于 rule-set:cn 之前`);
