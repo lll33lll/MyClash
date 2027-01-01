@@ -1843,7 +1843,6 @@ function main(config) {
     return { ...renamed, name: renamed.name.replace('自建- ', '自建-') };
   });
 
-
   const newConfig = {};
 
   const filteredProxies = filterAndNormalizeProxies(config);
