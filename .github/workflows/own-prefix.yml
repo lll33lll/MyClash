@@ -1,0 +1,57 @@
+name: 自定义链接节点统一自建前缀
+on:
+  push:
+    branches: [own-prefix-0102]
+    paths: [.github/workflows/own-prefix.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const oldCall = `  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [
+            ...customizeProxies,
+            ...parseShareLinks(customizeLinks),
+          ]);`;
+          const newCall = `  // customizeLinks 里粘贴的节点统一加「自建-」前缀，避免有的加有的不加
+          const shareLinkProxies = parseShareLinks(customizeLinks).map((p) => {
+            if (String(p.name).includes('自建-')) return p;
+            const renamed = normalizeProxyName({ ...p, name: \`自建-\${p.name}\` });
+            return { ...renamed, name: renamed.name.replace('自建- ', '自建-') };
+          });
+          
+          const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [
+            ...customizeProxies,
+            ...shareLinkProxies,
+          ]);`;
+          const oldLoop = `    while (usedNames.has(name)) {
+              name = normalizeProxyName({ name: \`\${customPrefix}\${name}\` }).name.replace(\`\${customPrefix} \`, customPrefix);
+            }`;
+          const newLoop = `    let dupIndex = 2;
+            while (usedNames.has(name)) {
+              if (name.includes(customPrefix)) {
+                name = \`\${name} \${dupIndex++}\`;
+              } else {
+                name = normalizeProxyName({ name: \`\${customPrefix}\${name}\` }).name.replace(\`\${customPrefix} \`, customPrefix);
+              }
+            }`;
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            let s = fs.readFileSync(f, 'utf8');
+            if (s.split(oldCall).length !== 2) throw Error('call anchor ' + f);
+            if (s.split(oldLoop).length !== 2) throw Error('loop anchor ' + f);
+            s = s.replace(oldCall, () => newCall).replace(oldLoop, () => newLoop);
+            fs.writeFileSync(f, s);
+          }
+          NODE
+          node --check Script/chainScript.js
+          node --check Script/chainScriptLite.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '链式脚本：customizeLinks 节点统一加「自建-」前缀，重名改追加序号'
+          git push origin HEAD:own-prefix-0102
