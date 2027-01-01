@@ -1,0 +1,20 @@
+name: 回退到同步上游之前
+on:
+  push:
+    branches: [rollback-presync-0101]
+    paths: [.github/workflows/rollback-presync.yml]
+permissions:
+  contents: write
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: |
+          set -eu
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git reset --hard 1d5526af4eb506456fe791506abbca8960c57fdc
+          git push --force origin HEAD:main
