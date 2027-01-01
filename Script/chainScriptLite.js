@@ -19,7 +19,7 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const ruleOptionsEnable = {
   // 基础策略组
   手动选择: true, // 是否启用手动选择策略组
-  自动选择: false, // 是否启用自动选择策略组（默认关闭：url-test 会持续自动测速）
+  自动选择: true, // 是否启用自动选择策略组（默认关闭：url-test 会持续自动测速）
 
   // 以下为分流策略配置
   Google: true, // Google服务
@@ -30,7 +30,7 @@ const ruleOptionsEnable = {
 
   // 以下为非分流策略配置
   极简模式: false, // 是否启用极简模式
-  生成地区自动选择组: false, // 是否生成地区自动选择策略组（默认关闭：避免内核自动测速）
+  生成地区自动选择组: true, // 是否生成地区自动选择策略组（默认关闭：避免内核自动测速）
   隐藏地区手动选择组: false, // 是否隐藏地区手动选择策略组
   生成倍率组: true, // 是否生成低倍率/高倍率策略组
   分流组添加所有节点: false, // 是否为分流策略组添加所有节点
@@ -57,7 +57,7 @@ const prefixRules = [
   'DOMAIN,international-gfe.download.nvidia.com,直连',
 ];
 
-// 此处添加自定义节点，填入下方[]内（可选，留空则不生成“自建节点”策略组）
+// 此处添加自定义节点，填入下方[]内（可选，留空则不生成“落地”策略组）
 // 自定义节点不参与节点过滤与 hosts 改写；与订阅节点（标准化后）重名时自动添加“自建-”前缀
 // 示例：
 // const customizeProxies = [
@@ -87,7 +87,7 @@ const selfNodeNameRegex = /自建/;
 const selfNodeServers = [];
 // 手动点名：把订阅里的节点名（标准化后）写进这个数组，也当成自建节点
 const selfNodeNames = [];
-const chainFrontGroupName = '前置节点';
+const chainFrontGroupName = '中转';
 
 // 自动识别（按协议特征）：用在 edt-multi 这类订阅上没问题；用在普通机场订阅时，
 // 机场自己的 reality / VLESS encryption / hysteria2 节点也会被认成自建节点，
@@ -819,7 +819,7 @@ function buildRegionGroups(filteredProxies, customProxies) {
 
 /**
  * 处理自定义节点：标准化名称、与订阅节点重名时添加“自建-”前缀、内部去重，
- * 并构建“自建节点”策略组。
+ * 并构建“落地”策略组。
  * 自定义节点不参与订阅节点过滤，也不参与 hosts 改写及 DNS 域名处理。
  */
 function buildCustomizeGroups(filteredProxies, customizeList = customizeProxies) {
@@ -846,7 +846,7 @@ function buildCustomizeGroups(filteredProxies, customizeList = customizeProxies)
 
   const customGroup = {
     ...selectBaseOption,
-    name: '自建节点',
+    name: '落地',
     proxies: customProxyNames,
     icon: `${iconBaseUrl}Server.svg`,
   };
@@ -1635,12 +1635,12 @@ function main(config) {
           name: chainFrontGroupName,
           proxies: [...otherNames, ...selfNames],
           ...(extraProviderNames.length > 0 ? { use: extraProviderNames } : {}),
-          icon: `${iconBaseUrl}Proxy.svg`,
+          icon: `${iconBaseUrl}Bypass.svg`,
         });
       }
-      let selfGroup = newConfig['proxy-groups'].find((g) => g.name === '自建节点');
+      let selfGroup = newConfig['proxy-groups'].find((g) => g.name === '落地');
       if (!selfGroup) {
-        selfGroup = { ...selectBaseOption, name: '自建节点', proxies: [], icon: `${iconBaseUrl}Server.svg` };
+        selfGroup = { ...selectBaseOption, name: '落地', proxies: [], icon: `${iconBaseUrl}Server.svg` };
         newConfig['proxy-groups'].push(selfGroup);
       }
       selfGroup.proxies = [...chainedNames];
@@ -1648,7 +1648,7 @@ function main(config) {
       for (const pair of chainedPairs) {
         const regionNames = getMatchedRegions(pair.orig).map((r) => r.name);
         for (const g of newConfig['proxy-groups']) {
-          if (!g.proxies || g.name === '自建节点' || g.name === chainFrontGroupName) continue;
+          if (!g.proxies || g.name === '落地' || g.name === chainFrontGroupName) continue;
           const inRegion = regionNames.indexOf(g.name) !== -1;
           const inOther = g.name === '其他节点' && g.proxies.indexOf(pair.orig) !== -1;
           if ((inRegion || inOther) && g.proxies.indexOf(pair.chained) === -1) g.proxies.push(pair.chained);
@@ -1656,7 +1656,7 @@ function main(config) {
       }
       for (const g of newConfig['proxy-groups']) {
         if (g.name === 'GLOBAL' || g.name === '默认代理') {
-          for (const n of ['自建节点', chainFrontGroupName]) {
+          for (const n of ['落地', chainFrontGroupName]) {
             if (g.proxies && g.proxies.indexOf(n) === -1) g.proxies.push(n);
           }
         }
@@ -1669,10 +1669,10 @@ function main(config) {
     const groups = newConfig['proxy-groups'];
     const moved = [
       ...groups.filter((g) => g.name === chainFrontGroupName),
-      ...groups.filter((g) => g.name === '自建节点'),
+      ...groups.filter((g) => g.name === '落地'),
     ];
     if (moved.length > 0 && groups.some((g) => g.name === '手动选择')) {
-      const rest = groups.filter((g) => g.name !== '自建节点' && g.name !== chainFrontGroupName);
+      const rest = groups.filter((g) => g.name !== '落地' && g.name !== chainFrontGroupName);
       const at = rest.findIndex((g) => g.name === '手动选择');
       rest.splice(at + 1, 0, ...moved);
       newConfig['proxy-groups'] = rest;

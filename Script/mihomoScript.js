@@ -19,7 +19,7 @@ const Compatible_With_Bettbox = { ruleOptionsEnable: true };
 const ruleOptionsEnable = {
   // 基础策略组
   手动选择: true, // 是否启用手动选择策略组
-  自动选择: false, // 是否启用自动选择策略组（默认关闭：url-test 会持续自动测速）
+  自动选择: true, // 是否启用自动选择策略组（默认关闭：url-test 会持续自动测速）
   负载均衡: false, // 是否启用负载均衡策略组（默认关闭：load-balance 会持续健康检查）
 
   // 以下为分流策略配置
@@ -48,7 +48,7 @@ const ruleOptionsEnable = {
 
   // 以下为非分流策略配置
   极简模式: false, // 是否启用极简模式
-  生成地区自动选择组: false, // 是否生成地区自动选择策略组（默认关闭：避免内核自动测速）
+  生成地区自动选择组: true, // 是否生成地区自动选择策略组（默认关闭：避免内核自动测速）
   隐藏地区手动选择组: false, // 是否隐藏地区手动选择策略组
   生成倍率组: true, // 是否生成低倍率/高倍率策略组
   分流组添加所有节点: false, // 是否为分流策略组添加所有节点
@@ -98,6 +98,128 @@ const prefixRules = [
 //   },
 // ];
 const customizeProxies = [];
+
+// 手动粘贴节点分享链接（3x-ui 等客户端里直接复制出来的）
+// 直接把链接粘到下面引号里面就行（引号已经加好），一条一行、用逗号隔开
+const customizeLinks = [
+  '', // 第 1 条（vless://、hysteria2:// 或 trojan://）
+  '', // 第 2 条
+  '', // 第 3 条
+  '', // 第 4 条
+];
+
+function parseShareLinks(links) {
+  const result = [];
+  for (const raw of links || []) {
+    const link = String(raw || '').trim();
+    if (!link) continue;
+    const schemeEnd = link.indexOf('://');
+    if (schemeEnd === -1) continue;
+    const scheme = link.slice(0, schemeEnd).toLowerCase();
+    let rest = link.slice(schemeEnd + 3);
+    let remark = '';
+    const hashIdx = rest.indexOf('#');
+    if (hashIdx !== -1) {
+      remark = decodeURIComponent(rest.slice(hashIdx + 1));
+      rest = rest.slice(0, hashIdx);
+    }
+    let query = '';
+    const qIdx = rest.indexOf('?');
+    if (qIdx !== -1) {
+      query = rest.slice(qIdx + 1);
+      rest = rest.slice(0, qIdx);
+    }
+    const params = {};
+    for (const kv of query.split('&')) {
+      if (!kv) continue;
+      const eq = kv.indexOf('=');
+      const k = eq === -1 ? kv : kv.slice(0, eq);
+      const v = eq === -1 ? '' : kv.slice(eq + 1);
+      params[decodeURIComponent(k)] = decodeURIComponent(v);
+    }
+    const atIdx = rest.lastIndexOf('@');
+    const cred = atIdx === -1 ? '' : decodeURIComponent(rest.slice(0, atIdx));
+    const hostPort = (atIdx === -1 ? rest : rest.slice(atIdx + 1)).replace(/\/+$/, '');
+    let host = hostPort;
+    let port = 443;
+    if (hostPort.startsWith('[')) {
+      const end = hostPort.indexOf(']');
+      host = hostPort.slice(1, end);
+      const tail = hostPort.slice(end + 1).replace(/^:/, '');
+      if (tail) port = Number(tail) || 443;
+    } else {
+      const colon = hostPort.lastIndexOf(':');
+      if (colon !== -1) {
+        host = hostPort.slice(0, colon);
+        port = Number(hostPort.slice(colon + 1)) || 443;
+      }
+    }
+    if (!host) continue;
+    const name = remark || host + ':' + port;
+    const alpn = params.alpn
+      ? params.alpn
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean)
+      : null;
+    const security = String(params.security || '').toLowerCase();
+
+    if (scheme === 'vless') {
+      const p = { name, type: 'vless', server: host, port, uuid: cred, udp: true };
+      if (security === 'tls' || security === 'reality') {
+        p.tls = true;
+        p.servername = params.sni || params.host || host;
+        if (params.fp) p['client-fingerprint'] = params.fp;
+        if (alpn && alpn.length) p.alpn = alpn;
+      }
+      if (params.flow) p.flow = params.flow;
+      if (params.encryption && params.encryption !== 'none') p.encryption = params.encryption;
+      if (security === 'reality') {
+        p['reality-opts'] = { 'public-key': params.pbk || '', 'short-id': params.sid || '' };
+      }
+      const net = (params.type || 'tcp').toLowerCase();
+      p.network = net;
+      if (net === 'ws' || net === 'httpupgrade') {
+        p['ws-opts'] = { path: params.path || '/', headers: {} };
+        if (params.host) p['ws-opts'].headers.Host = params.host;
+        if (net === 'httpupgrade') p['ws-opts']['v2ray-http-upgrade'] = true;
+      } else if (net === 'grpc') {
+        p['grpc-opts'] = { 'grpc-service-name': params.serviceName || '' };
+      }
+      result.push(p);
+    } else if (scheme === 'hysteria2' || scheme === 'hy2') {
+      const p = { name, type: 'hysteria2', server: host, port, password: cred, sni: params.sni || host };
+      if (params.obfs) {
+        p.obfs = params.obfs;
+        if (params['obfs-password']) p['obfs-password'] = params['obfs-password'];
+      }
+      if (alpn && alpn.length) p.alpn = alpn;
+      // 忽略 mport/ports：3x-ui 的 hy2 链接常带 mport，但走 dialer-proxy 链式时端口跳跃不通
+      if (params.insecure === '1' || params.insecure === 'true') p['skip-cert-verify'] = true;
+      result.push(p);
+    } else if (scheme === 'trojan') {
+      const p = {
+        name,
+        type: 'trojan',
+        server: host,
+        port,
+        password: cred,
+        udp: true,
+        sni: params.sni || params.peer || host,
+      };
+      if (alpn && alpn.length) p.alpn = alpn;
+      if (params.fp) p['client-fingerprint'] = params.fp;
+      if (params.type === 'ws') {
+        p.network = 'ws';
+        p['ws-opts'] = { path: params.path || '/', headers: {} };
+        if (params.host) p['ws-opts'].headers.Host = params.host;
+      }
+      if (params.allowInsecure === '1' || params.insecure === '1') p['skip-cert-verify'] = true;
+      result.push(p);
+    }
+  }
+  return result;
+}
 
 // 定义全局排除节点的正则表达式，用于排除非地区节点
 const excludeFilter =
@@ -1673,7 +1795,7 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies);
+  const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);
 
   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
 
