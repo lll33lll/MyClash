@@ -84,10 +84,10 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScript.js
 链式版说明：
 
 - 自动识别订阅里的**自建节点**：节点名含「自建」/ 带 CF 边缘节点没有的协议特征（`reality-opts`、VLESS `encryption`、hysteria2 等）/ `server`、`sni` 命中脚本顶部 `selfNodeServers` 列表（默认空，可自己加 IP 或域名）
-- 给每条自建节点生成一份「xxx · 链式」副本（带 `dialer-proxy: 中转`）放进「落地」组；原节点（手动选择 / 地区组里的）不带 `dialer-proxy`，选中就是直连，不链式
+- 给每条自建节点生成一份带 `dialer-proxy: 中转` 的链式副本放进「落地」组，副本用节点原名；原节点（手动选择 / 地区组里的）不带 `dialer-proxy`，改名加「· 直连」后缀，选中就是直连，不链式
 - 自动生成「中转」`select` 组（订阅里除自建节点外的节点 + 自建节点原版），在「中转」里选谁，链式时第一跳就走谁；选订阅里那条自建节点原版就能自建链自建
-- 链路：本机 → 「中转」组里选的节点 → 「落地」组里选的「xxx · 链式」→ 目标
-- 地区组（香港/日本/美国…）里也会带上对应的「xxx · 链式」副本，原版（不链式）和链式都能选
+- 链路：本机 → 「中转」组里选的节点 → 「落地」组里选的节点 → 目标
+- 地区组（香港/日本/美国…）里也会带上对应的链式副本（用原名）和原版（带「· 直连」后缀），不链式和链式都能选
 - 手动添加自建节点：在 `customizeProxies` 里填完整节点定义（原版机制，会自动算作自建节点并挂 `dialer-proxy`）；或把订阅里已有节点的名字写进脚本顶部 `selfNodeNames`；或把服务器地址/域名写进 `selfNodeServers`
 - 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`），一条一行，自动解析成节点（算自建节点）
 - 用在普通机场订阅：把自建节点链接填进 `customizeLinks`（或 `selfNodeNames` 点名），并把脚本顶部 `autoDetectSelfNodes` 改成 `false`（否则机场自带的 reality / VLESS encryption / hysteria2 节点也会被当成自建节点）
