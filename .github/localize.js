@@ -81,6 +81,8 @@ for (const suffix of ['', 'Lite']) {
       'const selectBaseOption = {\n  ...groupBaseOption,',
       "const selectBaseOption = {\n  'empty-fallback': 'REJECT',",
     );
+    // 上游新增的 nameserver-policy 通配 system，在手机上系统 DNS 不可用会 5 秒超时，移除后恢复同步前行为。
+    src = src.replace(/^\s*'\*': 'system',\n/m, '');
     if (kernel !== 'mihomo') {
       write(file, src);
       continue;
@@ -203,4 +205,5 @@ if (!cases.includes('const externalEmby =')) {
   const original = cases.slice(before, end + 8).replace(/^/gm, '  ');
   cases = cases.slice(0, before) + checks + '\n' + original + '\n      }' + cases.slice(end + 8);
 }
+cases = cases.replace("['*', 'rule-set:private', 'rule-set:cn']", "['rule-set:private', 'rule-set:cn']");
 write(test, cases);

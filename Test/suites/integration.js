@@ -908,7 +908,7 @@ function runIntegrationTests(h, api, fx, loadScript, script) {
   h.test('极简国内外分流模式不写入分流组 DNS 策略', () =>
     withOptions(api, { 极简国内外分流模式: true }, () => {
       const out = api.main(fx.typicalSubscription());
-      h.assertDeep(Object.keys(out.dns['nameserver-policy']), ['*', 'rule-set:private', 'rule-set:cn']);
+      h.assertDeep(Object.keys(out.dns['nameserver-policy']), ['rule-set:private', 'rule-set:cn']);
     }),
   );
 
