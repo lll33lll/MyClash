@@ -1,0 +1,46 @@
+name: 落地组去掉链式字样
+on:
+  push:
+    branches: [chain-copy-rename-0102]
+    paths: [.github/workflows/chain-copy-rename.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const block = `      // 落地组里的链式副本直接用原名（去掉「链式」字样），原版改叫「原名 · 直连」以便区分
+                for (const pair of chainedPairs) {
+                  let directName = \`\${pair.orig} · 直连\`;
+                  let k = 2;
+                  while (newConfig.proxies.some((x) => x.name === directName)) directName = \`\${pair.orig} · 直连 \${k++}\`;
+                  const origProxy = newConfig.proxies.find((x) => x.name === pair.orig);
+                  if (origProxy) origProxy.name = directName;
+                  const chainedProxy = newConfig.proxies.find((x) => x.name === pair.chained);
+                  if (chainedProxy) chainedProxy.name = pair.orig;
+                  for (const g of newConfig['proxy-groups']) {
+                    if (!Array.isArray(g.proxies)) continue;
+                    g.proxies = g.proxies.map((n) => (n === pair.orig ? directName : n === pair.chained ? pair.orig : n));
+                  }
+                }
+          `;
+          const anchor = "    }\n  }\n\n  // 把「前置节点」「自建节点」挪到「手动选择」组下面";
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            let s = fs.readFileSync(f, 'utf8');
+            if (s.split(anchor).length !== 2) throw Error('anchor ' + f);
+            s = s.replace(anchor, () => block + anchor);
+            fs.writeFileSync(f, s);
+          }
+          NODE
+          node --check Script/chainScript.js
+          node --check Script/chainScriptLite.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '独立链式版：落地组节点用原名，原版加「· 直连」后缀'
+          git push origin HEAD:chain-copy-rename-0102
