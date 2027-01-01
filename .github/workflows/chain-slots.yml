@@ -1,0 +1,53 @@
+name: 扩充链式脚本预留位
+on:
+  push:
+    branches: [chain-slots-0102]
+    paths: [.github/workflows/chain-slots.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const old = `const customizeLinks = [
+            '', // ← 把节点链接粘在这对引号里（例如 vless://uuid@host:443?...）
+          ];
+          
+          // 额外订阅（比如机场订阅）：通过 proxy-providers 拉取，节点自动加入「前置节点」组当链式前置
+          // 直接把订阅链接粘到下面引号里面就行（引号已经加好）；想带名字可以用 { name: '机场', url: '...' }
+          const extraSubscriptions = [
+            '', // ← 把机场订阅链接粘在这对引号里
+          ];`;
+          const neu = `const customizeLinks = [
+            '', // 第 1 条（vless://、hysteria2:// 或 trojan://）
+            '', // 第 2 条
+            '', // 第 3 条
+            '', // 第 4 条
+            '', // 第 5 条
+          ];
+          
+          // 额外订阅（比如机场订阅）：通过 proxy-providers 拉取，节点自动加入「中转」组当链式前置
+          // 直接把订阅链接粘到下面引号里面就行（引号已经加好）；想带名字可以用 { name: '机场', url: '...' }
+          const extraSubscriptions = [
+            '', // 第 1 个订阅链接
+            '', // 第 2 个订阅链接
+          ];`;
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            let s = fs.readFileSync(f, 'utf8');
+            if (s.split(old).length !== 2) throw Error('anchor ' + f);
+            s = s.replace(old, () => neu);
+            fs.writeFileSync(f, s);
+          }
+          NODE
+          node --check Script/chainScript.js
+          node --check Script/chainScriptLite.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '链式全量/精简版：customizeLinks 预留 5 行、extraSubscriptions 预留 2 行'
+          git push origin HEAD:chain-slots-0102
