@@ -1,0 +1,45 @@
+name: 恢复链式命名
+on:
+  push:
+    branches: [revert-chain-rename-0102]
+    paths: [.github/workflows/revert-chain-rename.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const re = /      \/\/ 落地组里的链式副本直接用原名[\s\S]*?\n      }\n(?=    }\n  }\n\n  \/\/ 把「前置节点」)/;
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            let s = fs.readFileSync(f, 'utf8');
+            if (!re.test(s)) throw Error('anchor ' + f);
+            s = s.replace(re, '');
+            fs.writeFileSync(f, s);
+          }
+          let r = fs.readFileSync('README.md', 'utf8');
+          const pairs = [
+            ['- 给每条自建节点生成一份带 `dialer-proxy: 中转` 的链式副本放进「落地」组，副本用节点原名；原节点（手动选择 / 地区组里的）不带 `dialer-proxy`，改名加「· 直连」后缀，选中就是直连，不链式',
+             '- 给每条自建节点生成一份「xxx · 链式」副本（带 `dialer-proxy: 中转`）放进「落地」组；原节点（手动选择 / 地区组里的）不带 `dialer-proxy`，选中就是直连，不链式'],
+            ['- 链路：本机 → 「中转」组里选的节点 → 「落地」组里选的节点 → 目标',
+             '- 链路：本机 → 「中转」组里选的节点 → 「落地」组里选的「xxx · 链式」→ 目标'],
+            ['- 地区组（香港/日本/美国…）里也会带上对应的链式副本（用原名）和原版（带「· 直连」后缀），不链式和链式都能选',
+             '- 地区组（香港/日本/美国…）里也会带上对应的「xxx · 链式」副本，原版（不链式）和链式都能选'],
+          ];
+          for (const [a, b] of pairs) {
+            if (r.split(a).length !== 2) throw Error('readme ' + a.slice(0, 20));
+            r = r.replace(a, () => b);
+          }
+          fs.writeFileSync('README.md', r);
+          NODE
+          node --check Script/chainScript.js
+          node --check Script/chainScriptLite.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '撤销落地组改名：恢复「· 链式」副本名，原版用原名'
+          git push origin HEAD:revert-chain-rename-0102
