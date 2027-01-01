@@ -275,7 +275,6 @@ function parseShareLinks(links) {
   return result;
 }
 
-
 // 上游兼容常量，独立版实际使用 chainFrontGroupName
 const dialerProxyName = '链式中转';
 
@@ -2743,7 +2742,10 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);
+  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [
+    ...customizeProxies,
+    ...parseShareLinks(customizeLinks),
+  ]);
 
   const generatedNodeGroups = ruleOptionsEnable.极简国内外分流模式
     ? []
@@ -2827,7 +2829,6 @@ function main(config) {
     directGroup,
     ...generatedNodeGroups,
   ];
-
 
   newConfig['proxies'] = proxies;
   newConfig['proxy-groups'] = proxyGroups;

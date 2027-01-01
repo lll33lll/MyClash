@@ -217,5 +217,8 @@ if (!cases.includes('const externalEmby =')) {
   cases = cases.slice(0, before) + checks + '\n' + original + '\n      }' + cases.slice(end + 8);
 }
 cases = cases.replace("['*', 'rule-set:private', 'rule-set:cn']", "['rule-set:private', 'rule-set:cn']");
-cases = cases.replace("[`1.1.1.1#${groupName}`, `https://dns.google/dns-query#${groupName}`]", "[`https://cloudflare-dns.com/dns-query#${groupName}`, `https://dns.google/dns-query#${groupName}`]");
+cases = cases.replace(
+  '[`1.1.1.1#${groupName}`, `https://dns.google/dns-query#${groupName}`]',
+  '[`https://cloudflare-dns.com/dns-query#${groupName}`, `https://dns.google/dns-query#${groupName}`]',
+);
 write(test, cases);
