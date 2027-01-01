@@ -248,6 +248,7 @@ function parseShareLinks(links) {
   return result;
 }
 
+
 // 上游兼容常量，独立版实际使用 chainFrontGroupName
 const dialerProxyName = '链式中转';
 
@@ -1510,7 +1511,7 @@ const commonDnsKeywords = [
 
 // 国内外 DNS 定义
 const chinaDns = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
-const foreignDns = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];
+const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
 const defaultDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
 const proxyServerDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
@@ -2256,6 +2257,7 @@ function buildDnsAndHostsConfig(config, filteredProxies, ruleSetDnsPolicy) {
 
   const hosts = {
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
+    'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
 
     // 解决谷歌商店无法下载的问题
@@ -2301,10 +2303,7 @@ function main(config) {
 
   const filteredProxies = filterAndNormalizeProxies(config);
 
-  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [
-    ...customizeProxies,
-    ...parseShareLinks(customizeLinks),
-  ]);
+  const { customProxies, customProxyNames, customNodeGroup } = buildCustomGroup(filteredProxies, [...customizeProxies, ...parseShareLinks(customizeLinks)]);
 
   const generatedNodeGroups = ruleOptionsEnable.极简国内外分流模式
     ? []
@@ -2388,6 +2387,7 @@ function main(config) {
     directGroup,
     ...generatedNodeGroups,
   ];
+
 
   newConfig['proxies'] = proxies;
   newConfig['proxy-groups'] = proxyGroups;
