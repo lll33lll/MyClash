@@ -1194,11 +1194,7 @@ function buildCustomizeGroups(filteredProxies, customizeList = customizeProxies)
     let name = normalized.name;
     let dupIndex = 2;
     while (usedNames.has(name)) {
-      if (name.includes(customPrefix)) {
-        name = `${name} ${dupIndex++}`;
-        continue;
-      }
-      name = normalizeProxyName({ name: `${customPrefix}${name}` }).name.replace(`${customPrefix} `, customPrefix);
+      name = `${name} ${dupIndex++}`;
     }
     usedNames.add(name);
 
@@ -1836,12 +1832,6 @@ function main(config) {
   if (config['proxy-providers'] && Object.keys(config['proxy-providers']).length > 0) {
     throw new Error('配置文件中包含 proxy-providers，请使用机场提供的配置文件进行覆写');
   }
-  // customizeLinks 里粘贴的节点统一加「自建-」前缀，避免有的加有的不加
-  const shareLinkProxies = parseShareLinks(customizeLinks).map((p) => {
-    if (String(p.name).includes('自建-')) return p;
-    const renamed = normalizeProxyName({ ...p, name: `自建-${p.name}` });
-    return { ...renamed, name: renamed.name.replace('自建- ', '自建-') };
-  });
 
   const newConfig = {};
 
@@ -1849,7 +1839,7 @@ function main(config) {
 
   const { customProxies, customProxyNames, customGroup } = buildCustomizeGroups(filteredProxies, [
     ...customizeProxies,
-    ...shareLinkProxies,
+    ...parseShareLinks(customizeLinks),
   ]);
 
   const generatedRegionGroups = ruleOptionsEnable.极简模式 ? [] : buildRegionGroups(filteredProxies, customProxies);
