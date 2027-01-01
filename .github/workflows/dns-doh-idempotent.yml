@@ -1,0 +1,53 @@
+name: 让 DoH 补丁幂等
+on:
+  push:
+    branches: [dns-doh-restore-0101]
+    paths: [.github/workflows/dns-doh-idempotent.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          rm -f .github/dns-patch.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('.github/localize.js')
+          s = p.read_text()
+          old = r'''    src = src
+                .replace(
+                  "const foreignDns = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];",
+                  "const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];",
+                )
+                .replace(
+                  "    'dns.google': ['8.8.8.8', '8.8.4.4'],",
+                  "    'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],\n    'dns.google': ['8.8.8.8', '8.8.4.4'],",
+                );'''
+          old = '\n'.join(line[2:] if line.startswith('          ') else line for line in old.split('\n'))
+          new = r'''    src = src.replace(
+                "const foreignDns = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];",
+                "const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];",
+              );
+              if (!src.includes("'cloudflare-dns.com'")) {
+                src = src.replace(
+                  "    'dns.google': ['8.8.8.8', '8.8.4.4'],",
+                  "    'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],\n    'dns.google': ['8.8.8.8', '8.8.4.4'],",
+                );
+              }'''
+          new = '\n'.join(line[2:] if line.startswith('          ') else line for line in new.split('\n'))
+          if s.count(old) != 1:
+              raise SystemExit('锚点不唯一: ' + str(s.count(old)))
+          p.write_text(s.replace(old, new))
+          PY
+          node --check .github/localize.js
+          node .github/localize.js
+          node .github/localize.js
+          git diff --exit-code -- Script Test
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'DoH 与 hosts 补丁改为幂等，清理一次性补丁脚本'
+          git push origin HEAD:dns-doh-restore-0101
