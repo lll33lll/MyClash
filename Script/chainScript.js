@@ -2023,6 +2023,20 @@ function main(config) {
           }
         }
       }
+      // 落地组里的链式副本直接用原名（去掉「链式」字样），原版改叫「原名 · 直连」以便区分
+      for (const pair of chainedPairs) {
+        let directName = `${pair.orig} · 直连`;
+        let k = 2;
+        while (newConfig.proxies.some((x) => x.name === directName)) directName = `${pair.orig} · 直连 ${k++}`;
+        const origProxy = newConfig.proxies.find((x) => x.name === pair.orig);
+        if (origProxy) origProxy.name = directName;
+        const chainedProxy = newConfig.proxies.find((x) => x.name === pair.chained);
+        if (chainedProxy) chainedProxy.name = pair.orig;
+        for (const g of newConfig['proxy-groups']) {
+          if (!Array.isArray(g.proxies)) continue;
+          g.proxies = g.proxies.map((n) => (n === pair.orig ? directName : n === pair.chained ? pair.orig : n));
+        }
+      }
     }
   }
 
