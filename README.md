@@ -89,7 +89,7 @@ https://raw.githubusercontent.com/lll33lll/MyClash/main/Script/chainScript.js
 - 链路：本机 → 「中转」组里选的节点 → 「落地」组里选的「xxx · 链式」→ 目标
 - 地区组（香港/日本/美国…）里也会带上对应的「xxx · 链式」副本，原版（不链式）和链式都能选
 - 手动添加自建节点：在 `customizeProxies` 里填完整节点定义（原版机制，会自动算作自建节点并挂 `dialer-proxy`）；或把订阅里已有节点的名字写进脚本顶部 `selfNodeNames`；或把服务器地址/域名写进 `selfNodeServers`
-- 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`），一条一行，自动解析成节点（算自建节点）
+- 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`、`ss://`），一条一行，自动解析成节点（算自建节点）
 - 用在普通机场订阅：把自建节点链接填进 `customizeLinks`（或 `selfNodeNames` 点名），并把脚本顶部 `autoDetectSelfNodes` 改成 `false`（否则机场自带的 reality / VLESS encryption / hysteria2 节点也会被当成自建节点）
 - 想再加一个机场订阅当前置：在脚本顶部 `extraSubscriptions` 里填订阅链接（字符串或 `{ name, url }`），生成的配置用 `proxy-providers` 拉取，节点会出现在「中转」组里；如果那个订阅的节点域名需要 hosts 映射，可以写进脚本顶部 `extraHosts`（默认为空）；同时也会出现在「默认代理」「手动选择」组里，可以直接选它们当出口（不链式）；地区组（香港/日本/美国/新加坡/台湾）也会用 `use` + `filter` 把额外订阅里对应地区的节点带进来
 - 没识别到自建节点时，行为与全量版一致
