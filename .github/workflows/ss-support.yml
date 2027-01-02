@@ -1,0 +1,129 @@
+name: 分享链接支持 ss
+on:
+  push:
+    branches: [ss-support-0103]
+    paths: [.github/workflows/ss-support.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -eu
+          node <<'NODE'
+          const fs = require('node:fs');
+          const b64 = [
+            `// base64 解码（兼容 URL 安全字符和缺省补位），用于解析 ss:// 分享链接`,
+            `function decodeBase64Text(input) {`,
+            `  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';`,
+            `  const str = String(input || '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');`,
+            `  let bits = '';`,
+            `  let out = '';`,
+            `  for (const ch of str) {`,
+            `    const idx = chars.indexOf(ch);`,
+            `    if (idx === -1) continue;`,
+            `    bits += idx.toString(2).padStart(6, '0');`,
+            `    while (bits.length >= 8) {`,
+            `      const byte = parseInt(bits.slice(0, 8), 2);`,
+            `      bits = bits.slice(8);`,
+            `      out += '%' + byte.toString(16).padStart(2, '0');`,
+            `    }`,
+            `  }`,
+            `  try { return decodeURIComponent(out); } catch (e) { return ''; }`,
+            `}`,
+            ``,
+          ];
+          const ssBlock = [
+            `    if (scheme === 'ss') {`,
+            `      // Shadowsocks：支持 SIP002（base64(method:password)@host:port）和旧版整段 base64`,
+            `      let ssMethod = '';`,
+            `      let ssPassword = '';`,
+            `      let ssHost = host;`,
+            `      let ssPort = port;`,
+            `      if (atIdx === -1) {`,
+            `        const decoded = decodeBase64Text(rest);`,
+            `        const at = decoded.lastIndexOf('@');`,
+            `        if (at !== -1) {`,
+            `          const credPart = decoded.slice(0, at);`,
+            `          const hp = decoded.slice(at + 1);`,
+            `          const c = credPart.indexOf(':');`,
+            `          ssMethod = credPart.slice(0, c);`,
+            `          ssPassword = credPart.slice(c + 1);`,
+            `          const colon = hp.lastIndexOf(':');`,
+            `          ssHost = hp.slice(0, colon);`,
+            `          ssPort = Number(hp.slice(colon + 1)) || 443;`,
+            `        }`,
+            `      } else {`,
+            `        let credText = cred;`,
+            `        const decoded = decodeBase64Text(cred);`,
+            `        if (decoded && decoded.indexOf(':') !== -1) credText = decoded;`,
+            `        const c = credText.indexOf(':');`,
+            `        ssMethod = credText.slice(0, c);`,
+            `        ssPassword = credText.slice(c + 1);`,
+            `      }`,
+            `      if (!ssHost || !ssMethod) continue;`,
+            `      const p = { name, type: 'ss', server: ssHost, port: ssPort, cipher: ssMethod, password: ssPassword, udp: true };`,
+            `      if (params.plugin) {`,
+            `        const parts = params.plugin.split(';');`,
+            `        const rawPlugin = parts[0];`,
+            `        const opts = {};`,
+            `        for (const kv of parts.slice(1)) {`,
+            `          const eq = kv.indexOf('=');`,
+            `          if (eq === -1) opts[kv] = true;`,
+            `          else opts[kv.slice(0, eq)] = kv.slice(eq + 1);`,
+            `        }`,
+            `        if (rawPlugin === 'obfs-local' || rawPlugin === 'simple-obfs' || rawPlugin === 'obfs') {`,
+            `          p.plugin = 'obfs';`,
+            `          const po = {};`,
+            `          if (opts.obfs) po.mode = opts.obfs;`,
+            `          if (opts['obfs-host']) po.host = opts['obfs-host'];`,
+            `          if (Object.keys(po).length) p['plugin-opts'] = po;`,
+            `        } else if (rawPlugin === 'v2ray-plugin') {`,
+            `          p.plugin = 'v2ray-plugin';`,
+            `          const po = {};`,
+            `          if (opts.mode) po.mode = opts.mode;`,
+            `          if (opts.host) po.host = opts.host;`,
+            `          if (opts.path) po.path = opts.path;`,
+            `          if (opts.tls !== undefined) po.tls = true;`,
+            `          if (Object.keys(po).length) p['plugin-opts'] = po;`,
+            `        } else {`,
+            `          p.plugin = rawPlugin;`,
+            `          if (Object.keys(opts).length) p['plugin-opts'] = opts;`,
+            `        }`,
+            `      }`,
+            `      result.push(p);`,
+            `      continue;`,
+            `    }`,
+          ];
+          const secLine = "    const security = String(params.security || '').toLowerCase();";
+          const fnLine = 'function parseShareLinks(links) {';
+          const oldCmt = "  '', // 第 1 条（vless://、hysteria2:// 或 trojan://）";
+          const newCmt = "  '', // 第 1 条（vless://、hysteria2://、trojan:// 或 ss://）";
+          for (const f of ['Script/chainScript.js', 'Script/chainScriptLite.js']) {
+            let lines = fs.readFileSync(f, 'utf8').split('\n');
+            const fi = lines.indexOf(fnLine);
+            if (fi < 0) throw Error('fnLine ' + f);
+            lines.splice(fi, 0, ...b64);
+            const si = lines.indexOf(secLine);
+            if (si < 0) throw Error('secLine ' + f);
+            lines.splice(si + 1, 0, ...ssBlock);
+            const ci = lines.indexOf(oldCmt);
+            if (ci < 0) throw Error('cmt ' + f);
+            lines.splice(ci, 1, newCmt);
+            fs.writeFileSync(f, lines.join('\n'));
+          }
+          let r = fs.readFileSync('README.md', 'utf8');
+          const ro = '- 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`），一条一行，自动解析成节点（算自建节点）';
+          const rn = '- 也可以直接粘贴分享链接：在脚本顶部 `customizeLinks` 数组里放 3x-ui 复制出来的链接（支持 `vless://`、`hysteria2://`、`trojan://`、`ss://`），一条一行，自动解析成节点（算自建节点）';
+          if (r.split(ro).length !== 2) throw Error('readme anchor');
+          fs.writeFileSync('README.md', r.replace(ro, () => rn));
+          NODE
+          node --check Script/chainScript.js
+          node --check Script/chainScriptLite.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m '分享链接解析支持 ss://（SIP002、旧版整段 base64、obfs/v2ray-plugin）'
+          git push origin HEAD:ss-support-0103
