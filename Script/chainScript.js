@@ -130,7 +130,7 @@ function isSelfHostedProxy(proxy) {
 // 手动粘贴节点链接（3x-ui 等客户端里直接复制出来的分享链接）
 // 直接把链接粘到下面引号里面就行（引号已经加好），一条一行、用逗号隔开
 const customizeLinks = [
-  '', // 第 1 条（vless://、hysteria2:// 或 trojan://）
+  '', // 第 1 条（vless://、hysteria2://、trojan:// 或 ss://）
   '', // 第 2 条
   '', // 第 3 条
   '', // 第 4 条
@@ -148,6 +148,25 @@ const extraSubscriptions = [
 //   '节点域名': '优化入口域名或 IP'
 // 默认空；机场订阅做「基础订阅」时不需要这个（脚本会自动处理订阅自带的 hosts）。
 const extraHosts = {};
+
+// base64 解码（兼容 URL 安全字符和缺省补位），用于解析 ss:// 分享链接
+function decodeBase64Text(input) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const str = String(input || '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  let bits = '';
+  let out = '';
+  for (const ch of str) {
+    const idx = chars.indexOf(ch);
+    if (idx === -1) continue;
+    bits += idx.toString(2).padStart(6, '0');
+    while (bits.length >= 8) {
+      const byte = parseInt(bits.slice(0, 8), 2);
+      bits = bits.slice(8);
+      out += '%' + byte.toString(16).padStart(2, '0');
+    }
+  }
+  try { return decodeURIComponent(out); } catch (e) { return ''; }
+}
 
 function parseShareLinks(links) {
   const result = [];
@@ -204,6 +223,66 @@ function parseShareLinks(links) {
           .filter(Boolean)
       : null;
     const security = String(params.security || '').toLowerCase();
+    if (scheme === 'ss') {
+      // Shadowsocks：支持 SIP002（base64(method:password)@host:port）和旧版整段 base64
+      let ssMethod = '';
+      let ssPassword = '';
+      let ssHost = host;
+      let ssPort = port;
+      if (atIdx === -1) {
+        const decoded = decodeBase64Text(rest);
+        const at = decoded.lastIndexOf('@');
+        if (at !== -1) {
+          const credPart = decoded.slice(0, at);
+          const hp = decoded.slice(at + 1);
+          const c = credPart.indexOf(':');
+          ssMethod = credPart.slice(0, c);
+          ssPassword = credPart.slice(c + 1);
+          const colon = hp.lastIndexOf(':');
+          ssHost = hp.slice(0, colon);
+          ssPort = Number(hp.slice(colon + 1)) || 443;
+        }
+      } else {
+        let credText = cred;
+        const decoded = decodeBase64Text(cred);
+        if (decoded && decoded.indexOf(':') !== -1) credText = decoded;
+        const c = credText.indexOf(':');
+        ssMethod = credText.slice(0, c);
+        ssPassword = credText.slice(c + 1);
+      }
+      if (!ssHost || !ssMethod) continue;
+      const p = { name, type: 'ss', server: ssHost, port: ssPort, cipher: ssMethod, password: ssPassword, udp: true };
+      if (params.plugin) {
+        const parts = params.plugin.split(';');
+        const rawPlugin = parts[0];
+        const opts = {};
+        for (const kv of parts.slice(1)) {
+          const eq = kv.indexOf('=');
+          if (eq === -1) opts[kv] = true;
+          else opts[kv.slice(0, eq)] = kv.slice(eq + 1);
+        }
+        if (rawPlugin === 'obfs-local' || rawPlugin === 'simple-obfs' || rawPlugin === 'obfs') {
+          p.plugin = 'obfs';
+          const po = {};
+          if (opts.obfs) po.mode = opts.obfs;
+          if (opts['obfs-host']) po.host = opts['obfs-host'];
+          if (Object.keys(po).length) p['plugin-opts'] = po;
+        } else if (rawPlugin === 'v2ray-plugin') {
+          p.plugin = 'v2ray-plugin';
+          const po = {};
+          if (opts.mode) po.mode = opts.mode;
+          if (opts.host) po.host = opts.host;
+          if (opts.path) po.path = opts.path;
+          if (opts.tls !== undefined) po.tls = true;
+          if (Object.keys(po).length) p['plugin-opts'] = po;
+        } else {
+          p.plugin = rawPlugin;
+          if (Object.keys(opts).length) p['plugin-opts'] = opts;
+        }
+      }
+      result.push(p);
+      continue;
+    }
 
     if (scheme === 'vless') {
       const p = { name, type: 'vless', server: host, port, uuid: cred, udp: true };
