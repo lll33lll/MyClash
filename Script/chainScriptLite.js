@@ -133,7 +133,10 @@ const extraHosts = {};
 // base64 解码（兼容 URL 安全字符和缺省补位），用于解析 ss:// 分享链接
 function decodeBase64Text(input) {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const str = String(input || '').replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
+  const str = String(input || '')
+    .replace(/-/g, '+')
+    .replace(/_/g, '/')
+    .replace(/=+$/, '');
   let bits = '';
   let out = '';
   for (const ch of str) {
@@ -146,7 +149,11 @@ function decodeBase64Text(input) {
       out += '%' + byte.toString(16).padStart(2, '0');
     }
   }
-  try { return decodeURIComponent(out); } catch (e) { return ''; }
+  try {
+    return decodeURIComponent(out);
+  } catch (e) {
+    return '';
+  }
 }
 
 function parseShareLinks(links) {
