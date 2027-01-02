@@ -251,8 +251,10 @@ function parseShareLinks(links) {
         }
       } else {
         let credText = cred;
-        const decoded = decodeBase64Text(cred);
-        if (decoded && decoded.indexOf(':') !== -1) credText = decoded;
+        if (credText.indexOf(':') === -1) {
+          const decoded = decodeBase64Text(cred);
+          if (decoded && decoded.indexOf(':') !== -1) credText = decoded;
+        }
         const c = credText.indexOf(':');
         ssMethod = credText.slice(0, c);
         ssPassword = credText.slice(c + 1);
